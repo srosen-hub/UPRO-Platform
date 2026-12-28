@@ -77,7 +77,7 @@ const MLExplorer = (() => {
     opener = document.activeElement; root.hidden = false; document.body.classList.add("mlx-open"); others().forEach(n => n.inert = true); tip.classList.add("mlx-tip");
     if (st.day == null) defaults();
     if (stage != null) st.stage = stage;
-    render(false); root.querySelector("[aria-current=step]").focus({ preventScroll: true });
+    render(false); if (PORTAL) root.querySelector("[aria-current=step]").focus({ preventScroll: true });
   }
   function close() {
     if (!root || root.hidden) return;
@@ -225,7 +225,7 @@ const MLExplorer = (() => {
     const span = Math.min(30, st.day), sm = cur ? S.similar(d0, cur) : null, sb0 = L.s.getBoundingClientRect(), rh = Math.floor(sb0.height) - 6;
     if (span > 0) {
       const cv = el("canvas", { class: "hm-cv", role: "img", "aria-label": "Preceding 30 days" }); cv.style.left = F.M.l + "px"; cv.style.top = "2px"; L.s.append(cv); V.paint(cv, F.w, rh, V.shader(d0, "net"), (st.day - span) * PER, span, n);
-      const os = svgEl("svg", { width: F.W, height: rh + 6, class: "ov" }, L.s); T(os, F.M.l - 8, 12, S.dLong(st.day - span).split(" ").slice(1).join(" "), "", "end"); T(os, F.M.l - 8, rh, S.dLong(st.day - 1).split(" ").slice(1).join(" "), "", "end");
+      const os = svgEl("svg", { width: F.W, height: rh + 6, class: "ov" }, L.s); T(os, F.M.l - 8, 12 * k(), S.dLong(st.day - span).split(" ").slice(1).join(" "), "", "end"); T(os, F.M.l - 8, rh, S.dLong(st.day - 1).split(" ").slice(1).join(" "), "", "end");
       ctx.recG = G("g", { class: "an" }, os);
       if (sm) sm.list.forEach(([a, b]) => { const d = Math.floor(a / PER), y = 2 + (d - (st.day - span)) / span * rh; G("rect", { x: F.x(a % PER), y: y - 0.5, width: Math.min(F.x(b - a) - F.x(0), F.M.l + F.w - F.x(a % PER)), height: rh / span + 1, class: "rec" }, ctx.recG); });
     } else L.s.innerHTML = `<p class="note pad">No earlier days in this dataset.</p>`;
@@ -235,7 +235,7 @@ const MLExplorer = (() => {
     const lvl = bgM + cur.inc, yT = Math.max(F.M.t + 12, F.y(Math.max(...seg)) - 16), A = {}, grp = (id) => A[id] = G("g", { class: "an", "data-a": id }, F.over);
     let g = grp("bg"); G("path", { d: V.bandPath(base.map((x, i) => Math.min(x, seg[i])), seg.map((s, i) => Math.max(s, base[i])), F.x, F.y).replace(/([ML])/g, "$1"), transform: `translate(${xa - F.x(0)},0)`, class: "ex-f" }, g);
     G("line", { x1: Math.max(F.M.l, xa - 34), x2: Math.min(F.M.l + F.w, xb + 34), y1: F.y(cur.bgA), y2: F.y(cur.bgB), class: "bgl" }, g);
-    const early = xa - 40 < F.M.l + 130 * k(); T(g, early ? xb + 40 : xa - 40, F.y(early ? cur.bgB : cur.bgA) - 7, `Background ${f1(early ? cur.bgB : cur.bgA)} kW`.replace("-", "−"), "halo", early ? "start" : "end");
+    const early = xa - 40 < F.M.l + 130 * k(), inside = early && xb + 40 + 130 * k() > F.M.l + F.w; T(g, inside ? xa + (xb - xa) * 0.4 : early ? xb + 40 : xa - 40, (inside ? F.y(cur.bgA + (cur.bgB - cur.bgA) * 0.4) - 5 : F.y(early ? cur.bgB : cur.bgA)) - 7, `Background ${inside ? `${f1(cur.bgA)} to ${f1(cur.bgB)}` : f1(early ? cur.bgB : cur.bgA)} kW`.replace("-", "−"), "halo", early ? "start" : "end");
     g = grp("inc"); const left = !wide && xb + 100 > F.M.l + F.w, xi = wide ? xa + clamp((xb - xa) * 0.17, 12, 90) : left ? xa - 12 : xb + 12; G("path", { d: `M${xi - 4},${F.y(bgM)}h8M${xi},${F.y(bgM)}V${F.y(lvl)}M${xi - 4},${F.y(lvl)}h8`, class: "dim-l" }, g); T(g, xi + (left ? -10 : 10), (F.y(bgM) + F.y(lvl)) / 2 + 5, `+ ${f1(cur.inc)} kW`, "halo strong", left ? "end" : "start");
     g = grp("time"); [xa, xb].forEach(x => G("line", { x1: x, x2: x, y1: yT - 5, y2: F.M.t + F.h, class: "ev-l" }, g)); T(g, wide ? xa + 6 : xa - 6, F.M.t + F.h - 8, S.hhmm(cur.a), "halo mono", wide ? "start" : "end"); T(g, wide ? xb - 6 : xb + 6, F.M.t + F.h - 8, S.hhmm(cur.b), "halo mono", wide ? "end" : "start");
     g = grp("dur"); G("path", { d: `M${xa},${yT}H${xb}`, class: "dim-l" }, g); T(g, (xa + xb) / 2, yT - 7, S.dur(cur.len), "halo strong", "middle");
