@@ -1,0 +1,41 @@
+/* Tokens and base rules shared with the UtilityAI Pro portal. Three text sizes: --fs-1, --fs-2, --fs-3. */
+:root{
+  color-scheme: light;
+  --bg:#f6f7f8; --surface:#ffffff; --surface-2:#f2f4f6; --surface-3:#e7ebef;
+  --ink:#0a0f16; --ink-2:#3d4652; --muted:#6b7480; --line:#e3e6ea; --line-2:#cfd4da; --line-3:#b7bec7;
+  --accent:#29abe2; --accent-text:#0b6f9f; --accent-soft:#eaf6fc; --accent-line:#9fd3ec;
+  --f-display:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fs-1:clamp(1.9rem,3.4vw,2.75rem); /* display */
+  --fs-2:.9375rem;                     /* body, titles */
+  --fs-3:.75rem;                       /* labels, captions, chart text, code */
+  --r:6px;
+}
+
+*{box-sizing:border-box}
+body{background:#fff;color:var(--ink);font-family:var(--f-body);font-size:var(--fs-2);line-height:1.55;margin:0;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+code,pre,.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;margin:0;font-weight:500;letter-spacing:-.01em}
+h3,h4{font-size:var(--fs-2);line-height:1.35;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:var(--r);border:1px solid var(--line-2);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer;font-size:var(--fs-3)}
+.btn:hover{border-color:var(--ink)}
+.btn.sm{padding:4px 10px}
+.tip{position:fixed;z-index:1000;pointer-events:none;background:var(--ink);color:#fff;font-size:var(--fs-3);padding:8px 10px;border-radius:4px;max-width:260px;line-height:1.4}
+.json-x{grid-column:1/-1;border:1px solid var(--line-2);border-radius:4px;background:#fff}
+.json-x summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;font-weight:600;font-size:13.5px}
+.json-x summary::-webkit-details-marker{display:none}
+.json-x summary .muted{font-weight:400;font-size:12px}
+.json-x .chev{font-family:var(--f-mono);color:var(--accent);transition:transform .2s}
+.json-x[open] .chev{transform:rotate(45deg)}
+.json-body{border-top:1px solid var(--line-2)}
+.json-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--surface-2)}
+.json-tabs{display:flex;gap:4px}
+.json-tabs button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line-2);border-radius:3px;background:#fff;cursor:pointer}
+.json-tabs button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.json-copy{margin-left:auto}
+.json-x pre{margin:0;max-height:360px;overflow:auto;padding:12px 14px;background:#0a0f16;color:#d7dee6;font-family:var(--f-mono);font-size:12px;line-height:1.55;border-radius:0 0 4px 4px}
+.json-x .jk{color:#7fcfff}.json-x .js{color:#a6e3a1}.json-x .jn{color:#f9c97c}.json-x .jl{color:#f5a3c7}
