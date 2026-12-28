@@ -17,11 +17,15 @@ const MLViz = (() => {
   /* Color transformation, documented in the specification drawer.
      Fixed domain for every premise and view: position = (kW / 12) ^ 0.5, clamped at 12 kW. */
   const VMAX = 12, GAMMA = 0.5;
-  const BASE = "#0c1423", RAMP = [BASE, "#14253b", "#1c3e62", "#245e96", "#3389ca", "#76bce9", "#d1edfa"], EXPORT = [BASE, "#332713", "#6b4a14", "#a87420", "#dca53c", "#f6dc9c"];
-  const MISSING = "#4b4a50";
-  const toward = (c, w) => { const a = hexRgb(c), b = hexRgb(BASE); return "#" + a.map((v, i) => Math.round(b[i] + (v - b[i]) * w).toString(16).padStart(2, "0")).join(""); };
-  const lighten = (c, w) => "#" + hexRgb(c).map(v => Math.round(v + (255 - v) * w).toString(16).padStart(2, "0")).join("");
-  const appRamp = (c) => [BASE, toward(c, 0.2), toward(c, 0.45), toward(c, 0.72), c, lighten(c, 0.42), lighten(c, 0.8)];
+  const BASE = "#f0f2f6", RAMP = [BASE, "#fff0a8", "#ffd24a", "#ff9a2e", "#f4512c", "#c4166b", "#5b1187"], EXPORT = [BASE, "#c4f0dc", "#74dcb4", "#1fb795", "#078080", "#0b4a63"];
+  const MISSING = "#b4bcc8", INK = "#0a0f16", GRAY = "#6b7480";
+  const hexOf = (a) => "#" + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("");
+  const blend = (a, b, w) => { const x = hexRgb(a), y = hexRgb(b); return hexOf(x.map((v, i) => v + (y[i] - v) * w)); };
+  const deep = (c, w) => hexOf(hexRgb(c).map(v => 255 * Math.pow(v / 255, 1 + (1 - w) * 2.4) * w)); // darker and more saturated, same hue
+  const lum = (c) => { const l = hexRgb(c).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+  /* an appliance color dark enough to draw as a thin line on white (3:1); the fill color itself is never changed */
+  const lines = {}, lineOf = (c) => { if (!lines[c]) { let w = 1, x = c; while (1.05 / (lum(x) + 0.05) < 3 && w > 0.3) x = deep(c, w -= 0.02); lines[c] = x; } return lines[c]; };
+  const appRamp = (c) => [BASE, blend(BASE, c, 0.45), blend(BASE, c, 0.85), c, deep(c, 0.88), deep(c, 0.72), deep(c, 0.48)];
   const LN = 1024, luts = {};
   function lut(stops) {
     const k = stops.join(); if (luts[k]) return luts[k];
@@ -37,7 +41,7 @@ const MLViz = (() => {
   function shader(D, id) {
     if (id === "net" || id === "gross") return shadeOne(D, MLStats.at(D, id), RAMP);
     if (id === "hvac") { const C = lut(appRamp(MLData.app("cool").color)), H = lut(appRamp(MLData.app("heat").color)), c = D.wh.cool, h = D.wh.heat; return (i) => D.missing[i] ? missP : c[i] >= h[i] ? C[ix(c[i] * KW)] : H[ix(h[i] * KW)]; }
-    return shadeOne(D, MLStats.at(D, id), id === "solar" ? EXPORT : appRamp(MLData.app(id).color));
+    return shadeOne(D, MLStats.at(D, id), appRamp(MLData.app(id).color));
   }
   const css = (u) => `rgb(${u & 255},${u >> 8 & 255},${u >> 16 & 255})`;
   /* paint day rows × 96 columns straight to device pixels: no gaps, no interpolation */
@@ -146,7 +150,7 @@ const MLViz = (() => {
     cv.width = b.width * dpr; cv.height = b.height * dpr; cv.style.width = b.width + "px"; cv.style.height = b.height + "px"; stage.append(cv);
     const g = cv.getContext("2d"); g.scale(dpr, dpr); g.imageSmoothingEnabled = false;
     const L = (a, z, t) => a + (z - a) * t, seg = (t, a, z) => ease(clamp((t - a) / (z - a), 0, 1));
-    const C = cols.map(c => [c & 255, c >> 8 & 255, c >> 16 & 255]), fill = [27, 74, 112], base = y(0), n = vals.length;
+    const C = cols.map(c => [c & 255, c >> 8 & 255, c >> 16 & 255]), fill = [41, 171, 226], base = y(0), n = vals.length;
     const stop = animate(ms, (raw) => {
       const t = back ? 1 - raw : raw; g.clearRect(0, 0, b.width, b.height);
       const a = seg(t, 0.05, 0.62), R = { x: L(from.x, to.x, a), y: L(from.y, to.y, a), w: L(from.w, to.w, a), h: L(from.h, to.h, a) };
@@ -156,13 +160,13 @@ const MLViz = (() => {
       for (let i = 0; i < n; i++) {
         const top = Math.min(base, y(vals[i])), bot = Math.max(base, y(vals[i])), c = C[i], q = up;
         const yy = L(hy, top, q), h2 = L(hh, Math.max(1, bot - top), q);
-        g.fillStyle = `rgba(${Math.round(L(c[0], fill[0], q))},${Math.round(L(c[1], fill[1], q))},${Math.round(L(c[2], fill[2], q))},${L(1, 0.42, q)})`;
+        g.fillStyle = `rgba(${Math.round(L(c[0], fill[0], q))},${Math.round(L(c[1], fill[1], q))},${Math.round(L(c[2], fill[2], q))},${L(1, 0.22, q)})`;
         g.fillRect(sx + i * cw, yy, cw + 0.4, h2);
       }
-      if (up > 0) { g.globalAlpha = up; g.strokeStyle = "#e9f4fb"; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < n; i++) { const yy = L(base - strip, y(vals[i]), up); if (i) g.lineTo(sx + i * cw, yy); else g.moveTo(sx, yy); g.lineTo(sx + (i + 1) * cw, yy); } g.stroke(); g.globalAlpha = 1; }
+      if (up > 0) { g.globalAlpha = up; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < n; i++) { const yy = L(base - strip, y(vals[i]), up); if (i) g.lineTo(sx + i * cw, yy); else g.moveTo(sx, yy); g.lineTo(sx + (i + 1) * cw, yy); } g.stroke(); g.globalAlpha = 1; }
     }, () => { cv.remove(); done && done(); });
     return stop;
   }
 
-  return { animate, ease, reduced, RAMP, EXPORT, MISSING, VMAX, GAMMA, appRamp, shader, css, paint, pos, AnnualHeatmap, legend, Frame, stepPath, bandPath, niceMax, slice, morph, G, T, clock };
+  return { INK, GRAY, lineOf, animate, ease, reduced, RAMP, EXPORT, MISSING, VMAX, GAMMA, appRamp, shader, css, paint, pos, AnnualHeatmap, legend, Frame, stepPath, bandPath, niceMax, slice, morph, G, T, clock };
 })();

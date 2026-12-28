@@ -13,17 +13,19 @@ const MLData = (() => {
   const isWE = (d) => { const w = date(d).getUTCDay(); return w === 0 || w === 6; };
 
   // Stack order, bottom to top. Hue order validated for color-vision deficiency on the dark surface.
+  // Colors are the AWB design library values (Chart/Appliance/*), listed in AWB's stacking order.
+  // AWB has no solar variable, so solar uses the Bidgely web appliance palette.
   const APPS = [
-    { id: "ao",    name: "Always on",         color: "#4f8a3c" },
-    { id: "ref",   name: "Refrigeration",     color: "#17a2b8" },
-    { id: "wh",    name: "Water heating",     color: "#7a68dd" },
-    { id: "pool",  name: "Pool pump",         color: "#e06c9f" },
-    { id: "heat",  name: "Space heating",     color: "#c9671f" },
-    { id: "cool",  name: "Cooling",           color: "#3987e5" },
-    { id: "ev",    name: "EV charging",       color: "#1baf7a" },
-    { id: "other", name: "Other consumption", color: "#8794a3" },
+    { id: "ao",    name: "Always on",         color: "#a9a9f5" },
+    { id: "ref",   name: "Refrigeration",     color: "#7af3f3" },
+    { id: "ev",    name: "EV charging",       color: "#72ffb8" },
+    { id: "pool",  name: "Pool pump",         color: "#ff6d9f" },
+    { id: "wh",    name: "Water heating",     color: "#ff7a00" },
+    { id: "other", name: "Other consumption", color: "#606f89" },
+    { id: "cool",  name: "Cooling",           color: "#009af8" },
+    { id: "heat",  name: "Space heating",     color: "#f83e16" },
   ];
-  const SOLAR = { id: "solar", name: "Solar generation", color: "#e0a82e" };
+  const SOLAR = { id: "solar", name: "Solar generation", color: "#ffb84f" };
 
   const PREMISES = [
     { id: "ev", code: "Premise 01", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,

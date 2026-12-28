@@ -27,7 +27,7 @@ const MLEngines = (() => {
   const slider = (id, label, min, max, val, step, out) => `<label class="sl"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output>${out}</output></label>`;
   const row = (k, v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
   const band = (F, h0, h1, label, cls = "band") => { G("rect", { x: F.x(h0 * 4), y: F.M.t, width: F.x(h1 * 4) - F.x(h0 * 4), height: F.h, class: cls }, F.grid); T(F.over, F.x(h0 * 4) + 7, F.M.t + 15, label, "halo dimt"); };
-  const line = (F, v, color, extra = {}) => G("path", { d: V.stepPath(v, F.x, F.y), fill: "none", stroke: color, "stroke-width": 2, ...extra }, F.body);
+  const line = (F, v, color, extra = {}) => G("path", { d: V.stepPath(v, F.x, F.y), fill: "none", stroke: V.lineOf(color), "stroke-width": 2, ...extra }, F.body);
   const area = (F, lo, hi, color, op) => G("path", { d: V.bandPath(lo, hi, F.x, F.y), fill: color, opacity: op }, F.body);
 
   function draw(id, ctx) {
@@ -50,10 +50,10 @@ const MLEngines = (() => {
       for (let d = 0; d <= M.n; d += 5) T(F.grid, F.x(d), F.M.t + F.h + 17 * k, d ? `Day ${d}` : MON[M.m] + " 1", "", d ? "middle" : "start");
       G("rect", { x: F.x(asOf), y: F.M.t, width: F.x(M.n) - F.x(asOf), height: F.h, class: "band" }, F.grid); T(F.over, F.x(asOf) + 7, F.M.t + 15, "Projected", "halo dimt");
       const P = (v, a0, b0) => v.slice(a0, b0 + 1).map((y, i) => `${i ? "L" : "M"}${F.x(a0 + i).toFixed(1)},${F.y(y).toFixed(1)}`).join("");
-      [[tot, "#e9f4fb", "Projected bill"], [ap, col, `From ${lower(app)}`]].forEach(([v, c, n]) => {
-        G("path", { d: `${P(v, 0, M.n)}L${F.x(M.n)},${F.y(0)}L${F.x(0)},${F.y(0)}Z`, fill: c, opacity: c === col ? 0.28 : 0.06 }, F.body);
-        G("path", { d: P(v, 0, asOf), fill: "none", stroke: c, "stroke-width": 2 }, F.body); G("path", { d: P(v, asOf, M.n), fill: "none", stroke: c, "stroke-width": 2, "stroke-dasharray": "5 4" }, F.body);
-        G("circle", { cx: F.x(M.n), cy: F.y(v[M.n]), r: 4, fill: c }, F.body);
+      [[tot, V.INK, "Projected bill"], [ap, col, `From ${lower(app)}`]].forEach(([v, c, n]) => {
+        G("path", { d: `${P(v, 0, M.n)}L${F.x(M.n)},${F.y(0)}L${F.x(0)},${F.y(0)}Z`, fill: c, opacity: c === col ? 0.55 : 0.05 }, F.body);
+        G("path", { d: P(v, 0, asOf), fill: "none", stroke: V.lineOf(c), "stroke-width": 2 }, F.body); G("path", { d: P(v, asOf, M.n), fill: "none", stroke: V.lineOf(c), "stroke-width": 2, "stroke-dasharray": "5 4" }, F.body);
+        G("circle", { cx: F.x(M.n), cy: F.y(v[M.n]), r: 4, fill: V.lineOf(c) }, F.body);
       });
       const yT = F.y(tot[M.n]), yA = F.y(ap[M.n]), sep = Math.abs(yT - yA) < 44 ? 24 : 0, up = yT <= yA ? -1 : 1;
       [[tot, "Projected bill", yT + up * sep], [ap, `From ${lower(app)}`, yA - up * sep]].forEach(([v, n, y]) => { T(F.over, F.x(M.n) + 12, y - 2, usd(v[M.n]), "strong"); T(F.over, F.x(M.n) + 12, y + 14 * k, n, "dimt"); });
@@ -72,14 +72,14 @@ const MLEngines = (() => {
       const y1 = V.niceMax(Math.max(...base, ...alt(1)));
       const F = V.Frame(chart, { y1, k, t: 22, unit: "kW", label: "Average weekday profile, current and alternative" });
       band(F, 16, 21, `On-peak $${S.RATE.on.toFixed(2)}/kWh`);
-      area(F, base.map(() => 0), base, "#8fa3b8", 0.16); line(F, base, "#a9b8c8", { "stroke-width": 1.5 });
+      area(F, base.map(() => 0), base, V.GRAY, 0.12); line(F, base, V.GRAY, { "stroke-width": 1.5 });
       const p1 = area(F, base.map(() => 0), base, col, 0.3), p2 = line(F, base, col), lg = G("g", {}, F.over);
       const cur = S.cost(D, app, M.d0, M.d1), zero = base.map(() => 0); let v = base;
       F.hover(q => ({ html: `<b>${S.hhmm(q)}</b><div>Current ${base[q].toFixed(2)} kW</div><div>Alternative ${v[q].toFixed(2)} kW</div>` }));
       update = () => {
         const s = st.share / 100, save = pkE * s * (S.RATE.on - S.RATE.off); v = alt(s);
         p1.setAttribute("d", V.bandPath(zero, v, F.x, F.y)); p2.setAttribute("d", V.stepPath(v, F.x, F.y)); $("output", ctl).textContent = st.share + "%";
-        side.innerHTML = `<div class="grp">Monthly cost of ${lower(app)}</div><div class="r"><span><i class="ln" style="background:#a9b8c8"></i>Current schedule</span><b>${usd(cur)}</b></div><div class="r"><span><i class="ln" style="background:${col}"></i>Alternative schedule</span><b>${usd(cur - save)}</b></div>${row("Difference", usd(-save))}<div class="grp">Basis</div>${row("Energy in the month", Math.round(all) + " kWh")}${row("Used on-peak", Math.round(pkE / all * 100) + "%")}<p class="note">${S.RATE.label}. Total energy is unchanged; only timing moves.${moved}</p>`;
+        side.innerHTML = `<div class="grp">Monthly cost of ${lower(app)}</div><div class="r"><span><i class="ln" style="background:${V.GRAY}"></i>Current schedule</span><b>${usd(cur)}</b></div><div class="r"><span><i class="ln" style="background:${col}"></i>Alternative schedule</span><b>${usd(cur - save)}</b></div>${row("Difference", usd(-save))}<div class="grp">Basis</div>${row("Energy in the month", Math.round(all) + " kWh")}${row("Used on-peak", Math.round(pkE / all * 100) + "%")}<p class="note">${S.RATE.label}. Total energy is unchanged; only timing moves.${moved}</p>`;
       };
       input("#sl-share", n => st.share = +n.value); update();
     }
@@ -115,7 +115,7 @@ const MLEngines = (() => {
       }
       const sum = (n) => { const v = [...base]; for (let j = 0; j < n; j++) units[j].forEach((x, q) => v[q] += x); return v; };
       const F = V.Frame(chart, { y1: V.niceMax(1) && Math.ceil(Math.max(RATING * 1.1, Math.max(...sum(H)) * 1.05) / 10) * 10, tick: 10, k, t: 22, unit: "kW", label: "Transformer load" });
-      const zero = base.map(() => 0); area(F, zero, base, "#8794a3", 0.42); const p = area(F, base, base, col, 0.8), l = line(F, base, "#e9f4fb", { "stroke-width": 1.5 });
+      const zero = base.map(() => 0); area(F, zero, base, V.GRAY, 0.24); const p = area(F, base, base, col, 0.8), l = line(F, base, V.INK, { "stroke-width": 1.5 });
       G("line", { x1: F.M.l, x2: F.M.l + F.w, y1: F.y(RATING), y2: F.y(RATING), class: "lim" }, F.over); T(F.over, F.M.l + 8, F.y(RATING) - 7, "Nameplate rating 50 kVA (illustrative, unity power factor)", "halo");
       let v = base; F.hover(q => ({ v: v[q], html: `<b>${S.hhmm(q)}</b><div>Transformer ${v[q].toFixed(1)} kW</div><div>${A} ${(v[q] - base[q]).toFixed(1)} kW</div>` }));
       update = () => {
@@ -152,11 +152,11 @@ const MLEngines = (() => {
       ctl.innerHTML = `<div class="tg" role="group" aria-label="Charging behavior">${[[false, "Evening charging"], [true, "Overnight charging"]].map(([v, n]) => `<button type="button" data-m="${v}" aria-pressed="${st.managed === v}">${n}</button>`).join("")}</div>`;
       ctl.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { st.managed = b.dataset.m === "true"; again(); }));
       const parts = all.map(P => { const g = S.meanDay(P.gross, d0, d1, w2), e = S.meanDay(P.wh.ev, d0, d1, w2); return g.map((v, q) => v - e[q]); }), base = parts[0].map((_, q) => S.avg(parts.map(p => p[q]))); // MW per 1,000 homes
-      const c = S.evAttr(E).changed, evP = st.managed ? S.meanDay(E.wh.ev, c.d, DAYS, w2) : S.meanDay(L.wh.ev, 0, DAYS, w2), sc = [[0, "No EVs", "#8794a3"], [15, "15% adoption", "#4d8fbd"], [30, "30% adoption", "#29abe2"], [50, "50% adoption", "#bfe6f8"]];
+      const c = S.evAttr(E).changed, evP = st.managed ? S.meanDay(E.wh.ev, c.d, DAYS, w2) : S.meanDay(L.wh.ev, 0, DAYS, w2), sc = [[0, "No EVs", V.GRAY], [15, "15% adoption", "#74bfe3"], [30, "30% adoption", "#1a86ba"], [50, "50% adoption", "#0b3f60"]];
       const smooth = (v) => v.map((_, q) => S.avg([-2, -1, 0, 1, 2].map(o => v[(q + o + PER) % PER]))), B = smooth(base), EV = smooth(evP), scen = sc.map(([p]) => B.map((v, q) => v + EV[q] * p / 100));
       const top = V.niceMax(Math.max(...B.map((v, q) => v + Math.max(...EV) * 0.5)));
       const F = V.Frame(chart, { y1: top, k, t: 22, unit: "MW", m: { r: 116 * k }, label: "Forecast load shapes" });
-      area(F, B.map(() => 0), B, "#8794a3", 0.16); scen.forEach((v, i) => line(F, v, sc[i][2], { "stroke-width": i ? 2 : 1.5 }));
+      area(F, B.map(() => 0), B, V.GRAY, 0.14); scen.forEach((v, i) => line(F, v, sc[i][2], { "stroke-width": i ? 2 : 1.5 }));
       let ys = scen.map(v => Math.max(...v)); const ord = scen.map((v, i) => [F.y(v[PER - 1]), i]).sort((x, y) => x[0] - y[0]); let last = -99; ord.forEach(o => { o[0] = Math.max(o[0], last + 15 * k); last = o[0]; }); ord.forEach(([y, i]) => { G("line", { x1: F.M.l + F.w + 4, x2: F.M.l + F.w + 12, y1: y, y2: y, stroke: sc[i][2], "stroke-width": 2 }, F.over); T(F.over, F.M.l + F.w + 17, y + 4, sc[i][1]); });
       F.hover(q => ({ html: `<b>${S.hhmm(q)}</b>${sc.map((s, i) => `<div>${s[1]} ${scen[i][q].toFixed(2)} MW</div>`).join("")}` }));
       side.innerHTML = `<div class="grp">Peak demand</div>${sc.map((s, i) => `<div class="r"><span><i class="ln" style="background:${s[2]}"></i>${s[1]}</span><b>${ys[i].toFixed(2)} MW at ${S.hhmm(scen[i].indexOf(ys[i]))}</b></div>`).join("")}<p class="note">Base load averages the four demonstration premises without EV charging. EV shapes average many days, so they reflect diversity between homes. Adoption levels are scenarios, not forecasts.</p>`;

@@ -1,5 +1,6 @@
 /* ---------- ML Intelligence Explorer · shell, state and the six stages ---------- */
 const MLExplorer = (() => {
+  const PORTAL = typeof openEngine === "function"; // false on the standalone page, which has nothing to link out to
   const { PER, DAYS, N } = MLData, S = MLStats, V = MLViz, G = V.G, T = V.T, KW = S.KW;
   const STAGES = [
     { nav: "Annual usage", h: "A year of energy consumption", p: "Every interval tells part of the story. Together, they reveal how energy is consumed across a home, throughout the day and across seasons." },
@@ -24,12 +25,12 @@ const MLExplorer = (() => {
       <header class="mx-top">
         <img class="mx-logo" src="${BIDGELY_LOGO}" alt="Bidgely"><span class="mx-prod">UtilityAI Pro</span><i class="mx-sep"></i>
         <div class="mx-title"><span class="mx-eye">Core Machine Learning Models</span>
-          <div class="pop"><button type="button" class="mx-model" id="mx-model" aria-haspopup="true" aria-expanded="false">Load Disaggregation<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>
-          <div class="pop-m" id="mx-model-m" hidden>${MODEL_TABS.map(t => `<button type="button" data-tab="${t.id}"${t.id === "disagg" ? ' aria-current="true"' : ""}>${esc(NODES["m-" + t.id].name)}</button>`).join("")}</div></div></div>
+          ${!PORTAL ? '<b class="mx-model">Load Disaggregation</b>' : `<div class="pop"><button type="button" class="mx-model" id="mx-model" aria-haspopup="true" aria-expanded="false">Load Disaggregation<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>
+          <div class="pop-m" id="mx-model-m" hidden>${MODEL_TABS.map(t => `<button type="button" data-tab="${t.id}"${t.id === "disagg" ? ' aria-current="true"' : ""}>${esc(NODES["m-" + t.id].name)}</button>`).join("")}</div></div>`}</div>
         <span class="mx-sp"></span>
         <button type="button" class="mb" id="mx-spec">Model specification</button>
         <button type="button" class="mb" id="mx-present" aria-pressed="false">Present</button>
-        <button type="button" class="mb" id="mx-back">← Back to Platform</button>
+        ${PORTAL ? '<button type="button" class="mb" id="mx-back">← Back to Platform</button>' : ""}
       </header>
       <nav class="mx-steps" aria-label="Stages">${STAGES.map((s, i) => `<button type="button" data-s="${i}">${s.nav}</button>`).join("")}</nav>
       <main class="mx-main"><div class="mx-viz" id="mx-viz"></div><aside class="mx-side" id="mx-side" aria-live="polite"></aside></main>
@@ -45,11 +46,12 @@ const MLExplorer = (() => {
     document.body.append(root);
     root.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => go(+b.dataset.s)));
     q$("#mx-prev").addEventListener("click", () => go(st.stage - 1)); q$("#mx-next").addEventListener("click", () => go(st.stage + 1));
-    q$("#mx-back").addEventListener("click", close); q$("#mx-present").addEventListener("click", () => present(true)); q$("#mx-exit").addEventListener("click", () => present(false));
+    if (PORTAL) { q$("#mx-back").addEventListener("click", close); menu("#mx-model", "#mx-model-m"); }
+    q$("#mx-present").addEventListener("click", () => present(true)); q$("#mx-exit").addEventListener("click", () => present(false));
     q$("#mx-spec").addEventListener("click", () => drawer("spec"));
     q$("#mx-replay").addEventListener("click", () => ctx.replay && ctx.replay());
     q$("#mx-reset").addEventListener("click", reset);
-    menu("#mx-model", "#mx-model-m"); menu("#mx-prem", "#mx-prem-m");
+    menu("#mx-prem", "#mx-prem-m");
     root.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { closeMenus(); if (b.dataset.tab !== "disagg") openModel(b.dataset.tab); }));
     document.addEventListener("click", e => { if (!e.target.closest(".pop")) closeMenus(); });
     document.addEventListener("keydown", key);
@@ -61,7 +63,7 @@ const MLExplorer = (() => {
   function key(e) {
     if (!root || root.hidden || document.querySelector("dialog[open]") || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target.tagName;
-    if (e.key === "Escape") { if (!q$("#mx-drawer").hidden) return drawer(null); if (root.querySelector(".pop-m:not([hidden])")) return closeMenus(); if (st.present) return present(false); return close(); }
+    if (e.key === "Escape") { if (!q$("#mx-drawer").hidden) return drawer(null); if (root.querySelector(".pop-m:not([hidden])")) return closeMenus(); if (st.present) return present(false); return PORTAL ? close() : undefined; }
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || !q$("#mx-drawer").hidden) return;
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(st.stage + 1); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(st.stage - 1); }
@@ -72,7 +74,7 @@ const MLExplorer = (() => {
   const others = () => [...document.body.children].filter(n => n !== root && !["DIALOG", "SCRIPT", "STYLE"].includes(n.tagName) && n.id !== "tip");
   function open(stage) {
     if (!root) build();
-    opener = document.activeElement; root.hidden = false; document.body.classList.add("mlx-open"); others().forEach(n => n.inert = true); tip.classList.add("on-dark");
+    opener = document.activeElement; root.hidden = false; document.body.classList.add("mlx-open"); others().forEach(n => n.inert = true); tip.classList.add("mlx-tip");
     if (st.day == null) defaults();
     if (stage != null) st.stage = stage;
     render(false); root.querySelector("[aria-current=step]").focus({ preventScroll: true });
@@ -80,7 +82,7 @@ const MLExplorer = (() => {
   function close() {
     if (!root || root.hidden) return;
     if (st.present) present(false);
-    clear(); drawer(null); hideTip(); root.hidden = true; document.body.classList.remove("mlx-open"); others().forEach(n => n.inert = false); tip.classList.remove("on-dark");
+    clear(); drawer(null); hideTip(); root.hidden = true; document.body.classList.remove("mlx-open"); others().forEach(n => n.inert = false); tip.classList.remove("mlx-tip");
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
   }
   function present(on) {
@@ -297,8 +299,8 @@ const MLExplorer = (() => {
     const L = dayLayout(viz, `<span class="ky"><i class="k-l"></i>${sol ? "Net meter signal" : "Meter signal"}</span>${sol ? `<span class="ky"><i class="k-g"></i>Gross consumption</span>` : ""}`, "Appliance operation over the day, shaded by power");
     const F = ctx.frame = V.Frame(L.c, { ...domain(), k: k(), t: Math.round(24 * k()), unit: "kW", label: "Appliance-level disaggregation" });
     const under = curve(F, net).parentNode, unders = [...under.children], paths = {}, lbl = G("g", { class: "lb" }, F.over);
-    ids.forEach(a => paths[a.id] = G("path", { fill: a.color, class: "ly", stroke: "#0b1320", "stroke-width": 0.75 }, F.body));
-    if (sol) paths.solar = G("path", { fill: MLData.SOLAR.color, class: "ly", d: V.bandPath(sol.map(x => -x), zero, F.x, F.y) }, F.body);
+    ids.forEach(a => paths[a.id] = G("path", { fill: a.color, class: "ly", stroke: V.lineOf(a.color), "stroke-width": 0.75 }, F.body));
+    if (sol) paths.solar = G("path", { fill: MLData.SOLAR.color, class: "ly", stroke: V.lineOf(MLData.SOLAR.color), "stroke-width": 0.75, d: V.bandPath(sol.map(x => -x), zero, F.x, F.y) }, F.body);
     if (sol) G("path", { d: V.stepPath(gross, F.x, F.y), class: "gross" }, F.body);
     F.body.append(unders[unders.length - 1]); // the meter signal stays on top throughout
     missingBand(F);
@@ -345,7 +347,7 @@ const MLExplorer = (() => {
   function stageAttributes(viz, sb) {
     const d0 = D(), ids = MLEngines.apps(d0).concat(d0.solar ? ["solar"] : []); if (!ids.includes(st.app)) st.app = ids[0];
     const nm = (a) => a === "hvac" ? "HVAC" : MLData.app(a).name, a = st.app, both = st.mode === "compare", showNet = !both && st.view === "net";
-    const lg = (id, w) => id === "net" ? V.legend(V.RAMP, "Meter signal, kW", { neg: !!d0.solar, w }) : id === "hvac" ? [["cool", "Cooling, kW"], ["heat", "Heating, kW"]].filter(([z]) => S.present(d0).includes(z)).map(([z, t], j) => V.legend(V.appRamp(MLData.app(z).color), t, { w: w > 200 ? 200 : 118, miss: !j && !both })).join("") : V.legend(id === "solar" ? V.EXPORT : V.appRamp(MLData.app(id).color), nm(id) + ", kW", { w });
+    const lg = (id, w) => id === "net" ? V.legend(V.RAMP, "Meter signal, kW", { neg: !!d0.solar, w }) : id === "hvac" ? [["cool", "Cooling, kW"], ["heat", "Heating, kW"]].filter(([z]) => S.present(d0).includes(z)).map(([z, t], j) => V.legend(V.appRamp(MLData.app(z).color), t, { w: w > 200 ? 200 : 118, miss: !j && !both })).join("") : V.legend(V.appRamp(MLData.app(id).color), nm(id) + ", kW", { w });
     viz.innerHTML = `<div class="yr"><div class="dy-t"><div class="tg" role="group" aria-label="Appliance">${ids.map(z => `<button type="button" data-a="${z}" aria-pressed="${z === a}"><i style="background:${z === "hvac" ? MLEngines.colorOf("hvac", d0) : MLData.app(z).color}"></i>${nm(z)}</button>`).join("")}</div><span class="mx-sp"></span>${both ? "" : `<div class="tg" role="group" aria-label="Signal"><button type="button" data-v="net" aria-pressed="${showNet}">Meter signal</button><button type="button" data-v="app" aria-pressed="${!showNet}">Appliance estimate</button></div>`}<div class="tg" role="group" aria-label="Layout"><button type="button" data-m="single" aria-pressed="${!both}">Single</button><button type="button" data-m="compare" aria-pressed="${both}">Comparison</button></div></div>
       <div class="hms${both ? " two" : ""}">${both ? `<div><div class="cm-t"><b>Meter signal</b></div><div class="hm-host"></div><div class="lgs">${lg("net", 170)}</div></div><div><div class="cm-t"><b>${nm(a)}, estimated</b></div><div class="hm-host"></div><div class="lgs">${lg(a, 170)}</div></div>` : `<div><div class="hm-host"></div><div class="lgs">${lg(showNet ? "net" : a, 230)}</div></div>`}</div></div>`;
     viz.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { st.app = b.dataset.a; st.view = "app"; render(false); }));
@@ -360,7 +362,7 @@ const MLExplorer = (() => {
       const A = S.evAttr(d0), first = A.first > 1;
       if (!showNet) { if (first) H.mark(A.first, `First charging session, ${S.dLong(A.first).split(" ").slice(1).join(" ")}`); if (A.changed) H.mark(A.changed.d, `Charging window changes, ${S.dLong(A.changed.d).split(" ").slice(1).join(" ")}`); }
       html = `<div class="grp">Detected attributes</div>${row("Charging events", A.S.length)}${row("Charging power", f1(A.kw) + " kW")}${row("Charger type", A.type)}${row("Average session", S.dur(A.dur))}${row("Charging frequency", f1(A.freq) + " per week")}${row("Estimated energy", Math.round(A.e).toLocaleString("en-US") + " kWh")}<div class="grp">Charging behavior</div>${row("Typical window", A.win)}${A.changed ? row("Previous window", A.winBefore) + row("On-peak share", `${pct(A.changed.x)} → ${pct(A.changed.y)}`) : row("On-peak share", pct(A.peak)) + row("Change in behavior", "None observed")}`;
-      mini = (h) => A.changed ? prof(h, [["Before change", S.profile24(d0, "ev", A.first, A.changed.d), "#8fa3b8"], ["After change", S.profile24(d0, "ev", A.changed.d), MLData.app("ev").color]]) : prof(h, [["Share of energy by hour", S.profile24(d0, "ev"), MLData.app("ev").color]]);
+      mini = (h) => A.changed ? prof(h, [["Before change", S.profile24(d0, "ev", A.first, A.changed.d), V.GRAY], ["After change", S.profile24(d0, "ev", A.changed.d), MLData.app("ev").color]]) : prof(h, [["Share of energy by hour", S.profile24(d0, "ev"), MLData.app("ev").color]]);
     } else if (a === "hvac") {
       const A = S.hvacAttr(d0), C = A.cool, Q = A.heat, c = A.cmp, chg = c && Math.abs(c.pct) >= 0.1;
       if (chg && !showNet && d0.id === "cooling") H.mark(c.mid, "Comparison point for similar-weather days");
@@ -377,25 +379,25 @@ const MLExplorer = (() => {
     } else {
       const A = S.solarAttr(d0);
       html = `<div class="grp">Detected attributes</div>${row("Highest output", f1(A.peak) + " kW")}${row("Estimated generation", Math.round(A.kwh).toLocaleString("en-US") + " kWh")}<div class="grp">Interaction with the grid</div>${row("Used in the home", `${Math.round(A.self).toLocaleString("en-US")} kWh, ${pct(A.self / A.kwh)}`)}${row("Exported", `${Math.round(A.exp).toLocaleString("en-US")} kWh, ${pct(A.exp / A.kwh)}`)}${row("Days with net export", A.expDays)}`;
-      mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), MLData.SOLAR.color], ["December", S.profile24(d0, "solar", 334, 365), "#8fa3b8"]]);
+      mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), MLData.SOLAR.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
     }
-    sb.innerHTML = `${html}<div class="mini"></div><div class="r" id="mx-dr"></div><p class="note">Derived after detection, computed from simulated loads. <button type="button" class="lk" id="mx-attr">Appliance &amp; DER Attributes model</button></p>`;
+    sb.innerHTML = `${html}<div class="mini"></div><div class="r" id="mx-dr"></div><p class="note">Derived after detection, computed from simulated loads.${PORTAL ? ' <button type="button" class="lk" id="mx-attr">Appliance &amp; DER Attributes model</button>' : ""}</p>`;
     const dayRow = () => { $("#mx-dr", sb).innerHTML = `<span>${S.dLong(st.day)}</span><b>${f1(S.kwh(ap, st.day))} kWh</b>`; }; dayRow();
-    $("#mx-attr", sb).addEventListener("click", () => openModel("attr")); mini($(".mini", sb));
+    if (PORTAL) $("#mx-attr", sb).addEventListener("click", () => openModel("attr")); mini($(".mini", sb));
   }
   const miniKey = (h, l) => h.insertAdjacentHTML("beforeend", `<div class="mk">${l.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div><div class="mc"></div>`);
   function prof(h, series) {
     miniKey(h, series.map(s => [s[0], s[2]])); const mx = Math.max(...series.flatMap(s => s[1])), F = V.Frame($(".mc", h), { y1: Math.max(0.1, Math.ceil(mx * 20) / 20), tick: mx > 0.25 ? 0.2 : 0.1, n: 24, hours: false, k: k(), t: 6, m: { l: 36 * k(), r: 4 }, fy: v => Math.round(v * 100) + "%", label: "24-hour profile" });
     [0, 6, 12, 18, 24].forEach(t => T(F.grid, F.x(t), F.M.t + F.h + 16 * k(), V.clock(t), "", t === 0 ? "start" : t === 24 ? "end" : "middle"));
-    series.forEach(([, v, c]) => { G("path", { d: V.bandPath(v.map(() => 0), v, F.x, F.y), fill: c, opacity: 0.18 }, F.body); G("path", { d: V.stepPath(v, F.x, F.y), fill: "none", stroke: c, "stroke-width": 1.75 }, F.body); });
+    series.forEach(([, v, c]) => { G("path", { d: V.bandPath(v.map(() => 0), v, F.x, F.y), fill: c, opacity: series.length > 1 ? 0.4 : 0.6 }, F.body); G("path", { d: V.stepPath(v, F.x, F.y), fill: "none", stroke: V.lineOf(c), "stroke-width": 1.5 }, F.body); });
     F.hover(q => ({ html: `<b class="mono">${V.clock(q)}</b>${series.map(s => `<div>${series.length > 1 ? s[0] + ": " : ""}${(s[1][q] * 100).toFixed(1)}%</div>`).join("")}` }));
   }
   function scatter(h, A) {
     const cc = MLData.app("cool").color, hc = MLData.app("heat").color, pts = A.pts.filter(p => !p.away), hv = A.heat, split = A.cmp && Math.abs(A.cmp.pct) >= 0.1 && !hv, y = (p) => p.c + p.h, mx = Math.max(...pts.map(y)), t0 = Math.floor(Math.min(...pts.map(p => p.t)) / 10) * 10, t1 = Math.ceil(Math.max(...pts.map(p => p.t)) / 10) * 10;
-    miniKey(h, split ? [["Before 28 Jul", "#a9b8c8"], ["After 28 Jul", cc]] : [["Cooling days", cc], ...(hv ? [["Heating days", hc]] : [])]);
+    miniKey(h, split ? [["Before 28 Jul", V.GRAY], ["After 28 Jul", cc]] : [["Cooling days", cc], ...(hv ? [["Heating days", hc]] : [])]);
     const F = V.Frame($(".mc", h), { y1: Math.ceil(mx / 20) * 20, tick: mx > 100 ? 50 : 20, n: t1 - t0, hours: false, k: k(), t: 6, m: { l: 36 * k(), r: 6 }, label: "Daily energy against mean outdoor temperature" });
     for (let t = t0; t <= t1; t += 20) T(F.grid, F.x(t - t0), F.M.t + F.h + 16 * k(), t + "°F", "", t === t0 ? "start" : t === t1 ? "end" : "middle");
-    pts.forEach(p => { if (y(p) < 0.5) return; const c = G("circle", { cx: F.x(p.t - t0), cy: F.y(y(p)), r: 2.6, fill: split ? (p.d < A.cmp.mid ? "#a9b8c8" : cc) : p.c > p.h ? cc : hc, opacity: 0.72 }, F.body); hoverable(c, `<b>${S.dLong(p.d)}</b><div>${Math.round(p.t)}°F mean, ${f1(y(p))} kWh</div>`); });
+    pts.forEach(p => { if (y(p) < 0.5) return; const c = G("circle", { cx: F.x(p.t - t0), cy: F.y(y(p)), r: 2.6, fill: split ? (p.d < A.cmp.mid ? V.GRAY : cc) : p.c > p.h ? cc : hc, opacity: 0.72 }, F.body); hoverable(c, `<b>${S.dLong(p.d)}</b><div>${Math.round(p.t)}°F mean, ${f1(y(p))} kWh</div>`); });
   }
 
   /* ---------- Stage 6: engine connections ---------- */
@@ -405,10 +407,11 @@ const MLExplorer = (() => {
       <svg class="en-w" aria-hidden="true"></svg><div class="en-l" role="tablist" aria-label="Engines">${MLEngines.LIST.map(x => `<button type="button" role="tab" data-e="${x.id}" aria-selected="${x.id === st.eng}"><b>${x.name}</b><span>${x.q}</span></button>`).join("")}</div>
       <div class="en-h"><h3></h3><div class="en-c"></div></div><div class="en-v"></div></div>`;
     viz.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { st.app = b.dataset.a; render(false); })); viz.querySelectorAll("[data-e]").forEach(b => b.addEventListener("click", () => { st.eng = b.dataset.e; render(false); q$(`[data-e="${st.eng}"]`).focus({ preventScroll: true }); }));
-    { const w = $(".en-w", viz), b = w.getBoundingClientRect(), W = b.width, H = b.height, x0 = 24; w.setAttribute("viewBox", `0 0 ${W} ${H}`); MLEngines.LIST.forEach((x, i) => { const cx = (i + 0.5) * W / 6, on = x.id === st.eng; G("path", { d: `M${x0},0V${H / 2}H${cx}V${H}`, fill: "none", stroke: on ? col : "#24374d", "stroke-width": on ? 2 : 1 }, w); }); const on = w.querySelector('[stroke-width="2"]'); w.append(on); }
+    { const w = $(".en-w", viz), b = w.getBoundingClientRect(), W = b.width, H = b.height, x0 = 24; w.setAttribute("viewBox", `0 0 ${W} ${H}`); MLEngines.LIST.forEach((x, i) => { const cx = (i + 0.5) * W / 6, on = x.id === st.eng; G("path", { d: `M${x0},0V${H / 2}H${cx}V${H}`, fill: "none", stroke: on ? V.lineOf(col) : "#cfd4da", "stroke-width": on ? 2 : 1 }, w); }); const on = w.querySelector('[stroke-width="2"]'); w.append(on); }
     const body = el("div", { class: "side-e" }); sb.append(body);
     MLEngines.draw(st.eng, { D: d0, app: a, day: st.day, k: k(), chart: $(".en-v", viz), side: body, ctl: $(".en-c", viz), title: $(".en-h h3", viz) });
-    const links = el("div", { class: "en-lk" }, `<span class="ref">Illustrative reference experience</span><button type="button" class="mb" id="mx-eng">Open ${esc(NODES[E.node].name)}</button><button type="button" class="mb" id="mx-uc">Use case: ${esc(USE_CASES.find(u => u.id === E.uc).short)}</button>`); sb.append(links);
+    const links = el("div", { class: "en-lk" }, `<span class="ref">Illustrative reference experience</span>${PORTAL ? `<button type="button" class="mb" id="mx-eng">Open ${esc(NODES[E.node].name)}</button><button type="button" class="mb" id="mx-uc">Use case: ${esc(USE_CASES.find(u => u.id === E.uc).short)}</button>` : ""}`); sb.append(links);
+    if (!PORTAL) return;
     $("#mx-eng", links).addEventListener("click", () => openEngine(E.node, `${d0.premise.code}, ${d0.premise.name} · ${MLEngines.nameOf(a)}`));
     $("#mx-uc", links).addEventListener("click", () => { close(); if (document.body.classList.contains("plat-full")) $("#full-btn").click(); openUC(E.uc); });
   }
@@ -431,7 +434,7 @@ const MLExplorer = (() => {
         <tr><td>Derived attributes</td><td>Stage 5. Computed after an appliance has been identified, following the categories of the Appliance &amp; DER Attributes model.</td></tr></tbody></table>
         <div class="grp">Demonstration data</div><p>Four synthetic premises, calendar year 2025, generated with fixed random seeds. Thermostats, water tanks, vehicle charging, schedules, occupancy and weather are simulated in continuous time, then metered into 15-minute intervals. Appliance values are the simulated loads, not Bidgely model predictions or validated ground truth.</p>
         <div class="grp">Measurement rules</div><ul><li>Background demand: median of the four intervals before and after the event, joined by a straight line.</li><li>Incremental demand: median height above background during the event's steady portion.</li><li>Comparable events: periods in the preceding 30 days within about 30% of the same height above background and of similar duration. Events under two hours must also start within 2.5 hours of the same time of day.</li><li>Similar-weather comparison: cooling days grouped into 2°F bins by mean temperature, before and after 28 July. Differences under 10% are reported as none indicated.</li><li>Charger type: L2 at or above 3.5 kW, otherwise L1.</li></ul>
-        <div class="grp">Color scale</div><p>Every heatmap uses the same transformation for every premise and appliance: position on the scale is the square root of demand divided by ${V.VMAX} kW, limited at ${V.VMAX} kW. This keeps low demand visible without flattening peaks. Net export uses a separate amber scale, and intervals without data use a neutral gray that is not on either scale.</p>
+        <div class="grp">Color scale</div><p>Every heatmap uses the same transformation for every premise and appliance: position on the scale is the square root of demand divided by ${V.VMAX} kW, limited at ${V.VMAX} kW. This keeps low demand visible without flattening peaks. The meter signal runs from yellow through red to purple. Each appliance runs from a pale tint through its own color to a darker shade of it, so darker always means more demand. Net export uses a separate green scale, and intervals without data are gray.</p>
         <div class="grp">Rates and engine examples</div><p>${S.RATE.label}. All engine examples are illustrative reference experiences.</p>`;
     } else {
       const d0 = D(), i0 = st.day * PER, ap = MLData.APPS.filter(a => S.kwh(d0.wh[a.id], st.day) > 0.05), early = st.stage < 3, head = ["Start", "Meter kW", ...(early ? [] : [...ap.map(a => a.name), ...(d0.solar ? ["Solar"] : [])]), "°F"];
