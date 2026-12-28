@@ -1,7 +1,7 @@
 /* ---------- models ---------- */
 // Each model tab: what it does, key capabilities, inputs, sub-models (from the UtilityAI Pro model spec),
 // one clear visual with callouts, and an expandable sample output record.
-let modelTab = "disagg", disaggCat = "cool";
+let modelTab = "attr";
 
 function buildModelTabs() {
   const tabs = $("#model-tabs");
@@ -14,15 +14,16 @@ function buildModelTabs() {
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     const i = MODEL_TABS.findIndex(t => t.id === modelTab);
     const j = (i + (e.key === "ArrowRight" ? 1 : -1) + MODEL_TABS.length) % MODEL_TABS.length;
-    setModelTab(MODEL_TABS[j].id); $("#tab-" + MODEL_TABS[j].id).focus();
+    setModelTab(MODEL_TABS[j].id); if ($("#model-dlg").open) $("#tab-" + MODEL_TABS[j].id).focus();
   });
 }
 function setModelTab(id) {
+  if (id === "disagg") { const d = $("#model-dlg"); if (d.open) d.close(); if (!MLExplorer.isOpen()) MLExplorer.open(0); return; }
   modelTab = id;
   document.querySelectorAll("#model-tabs .tab").forEach(b => b.setAttribute("aria-selected", b.id === "tab-" + id));
   renderModel();
 }
-function renderModel() { ({ disagg: mDisagg, attr: mAttr, ineff: mIneff, life: mLife, prop: mProp, inc: mInc, pi: mPI, rev: mRev })[modelTab](); }
+function renderModel() { ({ attr: mAttr, ineff: mIneff, life: mLife, prop: mProp, inc: mInc, pi: mPI, rev: mRev })[modelTab](); }
 
 /* ---------- shared layout ---------- */
 const ALL_INPUTS = ["Premise enrollment", "AMI usage (15, 30 or 60 min)", "Premise information (opt.)", "Bill cycle schedule (opt.)"];
@@ -90,44 +91,25 @@ function heatmap(host, { rows, get, color, max, label, height = 300, callouts = 
 const hex = (c) => { const m = c.trim().replace("#", ""); return [0, 2, 4].map(i => parseInt(m.slice(i, i + 2), 16)); };
 const at = (k, d, h) => HH.c[k][d * 24 + h];
 
-/* ---------- Appliance & DER disaggregation ---------- */
-const DIS_CATS = [
-  { k: "cool", n: "Cooling", v: "--c-cool", max: 3, ins: "Cooling runs from late May to September, peaking between 2 and 7pm on hot afternoons.", co: [[62, 72, "Summer afternoons", "l"]] },
-  { k: "heat", n: "Space heating", v: "--c-heat", max: 5, ins: "Heating starts in November and ramps up before sunrise, when the thermostat steps up from its night setting.", co: [[26, 30, "Early-morning warm-up"]] },
-  { k: "ev", n: "EV charging", v: "--c-ev", max: 6, ins: "EV charging appears in mid January. After TOU coaching in late May it moves to 11pm, off-peak.", co: [[80, 48, "Evening charging", "l"], [93, 80, "Shifted to 11pm", "l"]] },
-  { k: "pool", n: "Pool pump", v: "--c-pool", max: 1.8, ins: "Two daily pool pump runs in summer. From June the pump is variable speed: one long, low run.", co: [[40, 84, "Variable speed from June"]] },
-  { k: "wh", n: "Water heating", v: "--c-wh", max: 2.2, ins: "Water heater fires at 6 to 7am for morning showers and again in the evening, a little later on weekends.", co: [[28, 50, "Morning showers"]] },
-  { k: "solar", n: "Solar generation", v: "--c-solar", max: 5, ins: "Solar generation begins in late March and follows the length of the day through summer.", co: [[52, 66, "Longer summer days"]] },
-];
-function mDisagg() {
-  const v = panel({
-    caps: ["CORE categories: Always On, Space Heating, Cooling, Water Heating, Refrigeration, Lighting, Pool pumps, plus Laundry, Entertainment and Cooking monthly", "DER categories: Electric Vehicle charging, Solar Generation", "Delivered at monthly (or billing cycle) and timestamp-level granularity", "Supports 15, 30 and 60 minute AMI"],
-    inputs: [...ALL_INPUTS, "Weather data"],
-    out: "Appliance-level usage per premise, per billing cycle or per AMI interval, with appliance attributes.",
-    subs: [["RESI AMI Disaggregation, CORE", "Batch export", true], ["RESI AMI Disaggregation, DERs", "Batch export", true], ["RESI NSM Disaggregation", "Batch export", false], ["SMB AMI Disaggregation", "Batch export", false]],
-    json: [
-      { label: "Monthly", note: "record format from the model spec", data: { event_id: "78fb2f9a-6627-4e6c-8b1b-d9c5ded69e60", combined_id: "123456_78910_111213", start_date: "2023-11-30", end_date: "2023-12-30", last_updated_timestamp: 1704412832763, appliance_categories: [
-        { name: "alwaysOn", id: 8, appliance_type: "ELECTRIC", usage: 62.0 },
-        { name: "spaceHeating", id: 3, appliance_type: "ELECTRIC", usage: 165.0 },
-        { name: "electricVehicle", id: 18, appliance_type: "ELECTRIC", usage: 1092.0, attributes: { detectionConfidence: 0.94, chargerType: "L2", amplitude: 11590.0, chargingInstanceCount: 27, averageChargingDuration: 3.38 } },
-        { name: "refrigeration", id: 9, appliance_type: "ELECTRIC", usage: 45.0, attributes: { amplitude: 1235.0, multipleRef: false } },
-        { name: "total", id: 17, appliance_type: "ELECTRIC", usage: 1364.0 }] } },
-      { label: "Timestamp-level", note: "record format from the model spec", data: { event_id: "78fb2f9a-6627-4e6c-8b1b-d9c5ded69e60", combined_id: "123456_78910_111213", start_timestamp: 1701334800, end_timestamp: 1701340200, granularity: 1800, last_updated_timestamp: 1704412832763, appliance_usage: [
-        { name: "lighting", id: 71, appliance_type: "ELECTRIC", usage: [{ timestamp: 1701334800, value: 16.0 }, { timestamp: 1701336600, value: 14.0 }, { timestamp: 1701338400, value: 9.0 }, { timestamp: 1701340200, value: 3.0 }] },
-        { name: "spaceHeating", id: 3, appliance_type: "ELECTRIC", usage: [{ timestamp: 1701334800, value: 92.0 }, { timestamp: 1701336600, value: 115.0 }, { timestamp: 1701338400, value: 112.0 }, { timestamp: 1701340200, value: 118.0 }] }] } },
-    ],
-  });
-  const C = DIS_CATS.find(c => c.k === disaggCat);
-  v.append(vizHead("24 × 7 × 365 energy heatmap", "one home · Oct 2025 to Sep 2026"));
-  const chips = el("div", { class: "chips sm-chips", role: "group", "aria-label": "Appliance" });
-  DIS_CATS.forEach(c => { const b = el("button", { type: "button", class: "chip sm", "aria-pressed": c.k === disaggCat }, `<i class="dot" style="background:var(${c.v})"></i>${c.n}`); b.addEventListener("click", () => { disaggCat = c.k; mDisagg(); }); chips.append(b); });
-  v.append(chips);
-  const pair = el("div", { class: "hm-pair" });
-  const a = el("div", { class: "hm-card" }, `<span class="lbl">Smart meter data</span>`), b = el("div", { class: "hm-card" }, `<span class="lbl" style="color:var(${C.v})">${C.n}, separated out</span>`);
-  heatmap(a, { rows: DAYS, get: (r, h) => Math.max(0, HH.net[r * 24 + h]), color: "--ink-2", max: 7, label: "Raw AMI heatmap" });
-  heatmap(b, { rows: DAYS, get: (r, h) => at(C.k, r, h), color: C.v, max: C.max, label: C.n + " heatmap", callouts: C.co });
-  pair.append(a, b); v.append(pair, insight(C.ins));
-}
+/* ---------- Appliance & DER disaggregation ----------
+   Opens the ML Intelligence Explorer (src/mlx). This spec is shown in its drawer. */
+const DISAGG_SPEC = {
+  caps: ["CORE categories: Always On, Space Heating, Cooling, Water Heating, Refrigeration, Lighting, Pool pumps, plus Laundry, Entertainment and Cooking monthly", "DER categories: Electric Vehicle charging, Solar Generation", "Delivered at monthly (or billing cycle) and timestamp-level granularity", "Supports 15, 30 and 60 minute AMI"],
+  inputs: [...ALL_INPUTS, "Weather data"],
+  out: "Appliance-level usage per premise, per billing cycle or per AMI interval, with appliance attributes.",
+  subs: [["RESI AMI Disaggregation, CORE", "Batch export", true], ["RESI AMI Disaggregation, DERs", "Batch export", true], ["RESI NSM Disaggregation", "Batch export", false], ["SMB AMI Disaggregation", "Batch export", false]],
+  json: [
+    { label: "Monthly", note: "record format from the model spec", data: { event_id: "78fb2f9a-6627-4e6c-8b1b-d9c5ded69e60", combined_id: "123456_78910_111213", start_date: "2023-11-30", end_date: "2023-12-30", last_updated_timestamp: 1704412832763, appliance_categories: [
+      { name: "alwaysOn", id: 8, appliance_type: "ELECTRIC", usage: 62.0 },
+      { name: "spaceHeating", id: 3, appliance_type: "ELECTRIC", usage: 165.0 },
+      { name: "electricVehicle", id: 18, appliance_type: "ELECTRIC", usage: 1092.0, attributes: { detectionConfidence: 0.94, chargerType: "L2", amplitude: 11590.0, chargingInstanceCount: 27, averageChargingDuration: 3.38 } },
+      { name: "refrigeration", id: 9, appliance_type: "ELECTRIC", usage: 45.0, attributes: { amplitude: 1235.0, multipleRef: false } },
+      { name: "total", id: 17, appliance_type: "ELECTRIC", usage: 1364.0 }] } },
+    { label: "Timestamp-level", note: "record format from the model spec", data: { event_id: "78fb2f9a-6627-4e6c-8b1b-d9c5ded69e60", combined_id: "123456_78910_111213", start_timestamp: 1701334800, end_timestamp: 1701340200, granularity: 1800, last_updated_timestamp: 1704412832763, appliance_usage: [
+      { name: "lighting", id: 71, appliance_type: "ELECTRIC", usage: [{ timestamp: 1701334800, value: 16.0 }, { timestamp: 1701336600, value: 14.0 }, { timestamp: 1701338400, value: 9.0 }, { timestamp: 1701340200, value: 3.0 }] },
+      { name: "spaceHeating", id: 3, appliance_type: "ELECTRIC", usage: [{ timestamp: 1701334800, value: 92.0 }, { timestamp: 1701336600, value: 115.0 }, { timestamp: 1701338400, value: 112.0 }, { timestamp: 1701340200, value: 118.0 }] }] } },
+  ],
+};
 
 /* ---------- Appliance & DER attributes ---------- */
 function mAttr() {

@@ -35,9 +35,9 @@ const ENGINE_DETAIL = {
   "i-cc":   { in: ["Operator settings"], out: ["Schedules, thresholds, content and rates for every component"],
     ex: () => `${kv([["Model run", "Nightly 01:00"], ["High bill threshold", "+40%"], ["Checkpoints", "Days 10, 15, 20"], ["Rate catalog", "Updated Sep 1"]])}` },
 };
-let engSel = "e-agg";
-function openEngine(id) {
-  engSel = id || engSel;
+let engSel = "e-agg", engCtx = "";
+function openEngine(id, context = "") { // context: premise and appliance carried over from the ML explorer
+  engSel = id || engSel; engCtx = context;
   const d = $("#eng-dlg");
   if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
   renderEngine();
@@ -49,7 +49,7 @@ function renderEngine() {
   $("#eng-list").querySelectorAll(".eng-btn").forEach(b => b.addEventListener("click", () => { engSel = b.dataset.id; renderEngine(); }));
   const n = NODES[engSel], D = ENGINE_DETAIL[engSel];
   const ucs = USE_CASES.filter(u => u.trace.includes(engSel));
-  $("#eng-detail").innerHTML = `<div class="layer-top"><h3>${esc(n.name)}</h3><p>${esc(sub(n.desc))}</p></div>
+  $("#eng-detail").innerHTML = `${engCtx ? `<div class="eng-ctx">Opened from Load Disaggregation: ${esc(engCtx)}. Close to return.</div>` : ""}<div class="layer-top"><h3>${esc(n.name)}</h3><p>${esc(sub(n.desc))}</p></div>
     <div class="flow" style="grid-auto-columns:1fr">
       <div class="node-s"><span class="top">${icon("export")}In</span>${D.in.map(x => `<span class="sys">${esc(x)}</span>`).join("")}</div>
       <div class="node-s"><span class="top">${icon("gear")}${esc(n.name)}</span><span class="sys">${esc(sub(n.sub))}</span></div>
@@ -57,5 +57,5 @@ function renderEngine() {
     </div>
     <div class="mock"><div class="mock-bar"><i></i><i></i><i></i><span>Example output</span></div><div class="mock-body">${D.ex()}</div></div>
     ${ucs.length ? `<div><div class="lbl" style="margin-bottom:6px">Powers</div><div class="chips">${ucs.map(u => `<button type="button" class="chip sm" data-uc="${u.id}">${esc(u.short)}</button>`).join("")}</div></div>` : ""}`;
-  $("#eng-detail").querySelectorAll("[data-uc]").forEach(b => b.addEventListener("click", () => { $("#eng-dlg").close(); if (document.body.classList.contains("plat-full")) $("#full-btn").click(); openUC(b.dataset.uc); }));
+  $("#eng-detail").querySelectorAll("[data-uc]").forEach(b => b.addEventListener("click", () => { $("#eng-dlg").close(); MLExplorer.close(); if (document.body.classList.contains("plat-full")) $("#full-btn").click(); openUC(b.dataset.uc); }));
 }

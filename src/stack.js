@@ -196,6 +196,7 @@ function renderLayer(focusId) {
   });
 }
 function openModel(tab) {
+  if (tab === "disagg") { MLExplorer.open(0); return; }
   const d = $("#model-dlg");
   if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
   setModelTab(tab);
