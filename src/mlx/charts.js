@@ -75,7 +75,7 @@ const MLViz = (() => {
     paint(cv, w, h, o.shade);
     const s = svgEl("svg", { width: W, height: Hh, class: "ov" }, host), rowY = (d) => M.t + d / DAYS * h, rowH = h / DAYS;
     const cid = "hc" + Math.random().toString(36).slice(2, 8), clip = G("clipPath", { id: cid }, s), inside = `url(#${cid})`; // keeps lines inside the rounded corners
-    G("rect", { x: M.l, y: M.t, width: w, height: h, rx: big ? 10 : 8 }, clip);
+    G("rect", { x: M.l, y: M.t, width: w, height: h, rx: big ? 4 : 3 }, clip);
     const seps = G("g", { "clip-path": inside }, s);
     MON.forEach((m, i) => {
       const a = MLData.doy(i + 1, 1), b = i < 11 ? MLData.doy(i + 2, 1) : DAYS;
@@ -96,7 +96,7 @@ const MLViz = (() => {
         sel = d; selG.innerHTML = dimG.innerHTML = ""; if (d == null) return;
         const y = rowY(d) + rowH / 2;
         if (o.compact) { G("rect", { x: M.l, y: M.t, width: w, height: Math.max(0, y - M.t - 3), class: "dim" }, dimG); G("rect", { x: M.l, y: y + 3, width: w, height: Math.max(0, M.t + h - y - 3), class: "dim" }, dimG); }
-        ["sel-o", "sel-l"].forEach(c => G("rect", { x: M.l - 3, y: y - 3.5, width: w + 6, height: 7, rx: 3.5, class: c }, selG));
+        ["sel-o", "sel-l"].forEach(c => G("rect", { x: M.l - 3, y: y - 3.5, width: w + 6, height: 7, rx: 2, class: c }, selG));
       },
       hover(i) { // synchronized hover from a sibling heatmap
         if (i == null) { hovG.setAttribute("opacity", 0); return; }
