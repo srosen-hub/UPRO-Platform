@@ -11,7 +11,7 @@ const MLExplorer = (() => {
     { nav: "Outcomes", h: "One foundation of intelligence. Multiple utility decisions.", p: "Engines translate appliance estimates into use case-ready insights. APIs and MCPs deliver them to every channel and agent." },
   ];
   const PAIRS = [["evwh", "EV charging vs. water heating"], ["hvpool", "HVAC cycling vs. pool pump"], ["evmix", "EV charging alone vs. overlapping loads"]];
-  const st = { premise: "ev", day: null, stage: 0, ev: null, cmp: null, hidden: new Set(), iso: null, app: null, view: "app", mode: "single", eng: "bill", present: false };
+  const st = { premise: "ev", day: null, stage: 0, ev: null, cmp: null, hidden: new Set(), iso: null, app: null, view: "app", mode: "single", eng: "bill", present: false, temp: false };
   let root = null, stop = null, ctx = {}, opener = null, timers = [];
   const D = () => MLData.get(st.premise), big = () => innerWidth >= 1700 && innerHeight >= 940, k = () => (st.present ? 1.14 : 1) * (big() ? 1.14 : 1), q$ = (s) => $(s, root);
   const row = (a, b, x = "") => `<div class="r"${x}><span>${a}</span><b>${b}</b></div>`;
@@ -90,7 +90,7 @@ const MLExplorer = (() => {
     try { if (on && root.requestFullscreen) root.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
     render(false);
   }
-  function defaults() { st.day = S.recommended(D())[0].d; st.ev = null; st.cmp = null; st.hidden = new Set(); st.iso = null; st.app = D().solar ? "solar" : MLEngines.apps(D())[0]; st.view = "app"; st.mode = "single"; }
+  function defaults() { st.day = (S.examples(D()).find(x => x.main) || S.examples(D())[0]).d; st.ev = null; st.cmp = null; st.hidden = new Set(); st.iso = null; st.app = D().solar ? "solar" : MLEngines.apps(D())[0]; st.view = "app"; st.mode = "single"; }
   function reset() { st.premise = "ev"; st.eng = "bill"; defaults(); st.stage = 0; render(false); }
   function setPremise(id) { st.premise = id; defaults(); closeMenus(); render(false); }
   function setDay(d) { st.day = clamp(d, 0, DAYS - 1); st.ev = null; render(false, true); }
@@ -141,13 +141,13 @@ const MLExplorer = (() => {
   }
   function stageYear(viz, sb) {
     const d0 = D();
-    viz.innerHTML = `<div class="yr"><div class="hm-host"></div>${V.legend(V.RAMP, "Average power demand, kW", { neg: !!d0.solar })}</div>`;
+    viz.innerHTML = `<div class="hmr"><div class="hm-host"></div>${V.legend([{ stops: V.RAMP, title: "Average demand, kW", neg: !!d0.solar }])}</div>`;
     ctx.heat = V.AnnualHeatmap($(".hm-host", viz), { shade: V.shader(d0, "net"), sel: st.day, k: k(), onHover: (i, e) => heatTip(d0, i, e), onSelect: (d) => { st.day = d; st.ev = null; go(1); } });
-    const rec = S.recommended(d0);
+    const rec = S.examples(d0);
     let miss = 0; d0.missing.forEach(m => miss += m);
     sb.innerHTML = `<div class="grp">Dataset</div>${row("Interval observations", N.toLocaleString("en-US"))}${row("Resolution", "15 minutes")}${row("Intervals without data", miss.toLocaleString("en-US"))}
-      <div class="grp">Days to investigate</div><div class="recs">${rec.map(r => `<button type="button" data-d="${r.d}" aria-pressed="${r.d === st.day}"><b>${r.label}</b><span>${S.dLong(r.d)}</span></button>`).join("")}</div>
-      <p class="note">Or select any row in the chart.</p>`;
+      <div class="grp">Example days</div><div class="recs">${rec.map(r => `<button type="button" data-d="${r.d}" aria-pressed="${r.d === st.day}"><b>${r.label}</b><span>${S.dLong(r.d)}</span></button>`).join("")}</div>
+      <p class="note">Highest and lowest are among days with complete data. You can also select any row in the chart.</p>`;
     sb.querySelectorAll("[data-d]").forEach(b => {
       b.addEventListener("click", () => { st.day = +b.dataset.d; st.ev = null; ctx.heat.select(st.day); go(1); });
       b.addEventListener("mouseenter", () => ctx.heat.hover(+b.dataset.d * PER)); b.addEventListener("mouseleave", () => ctx.heat.hover(null));
@@ -157,7 +157,7 @@ const MLExplorer = (() => {
   /* ---------- shared layout for the day stages ---------- */
   function dayLayout(viz, toolsHtml, stripTitle) {
     const d0 = D();
-    viz.innerHTML = `<div class="dy"><div class="dy-nav"><div class="hm-host"></div></div><div class="dy-r"><div class="dy-t"><div class="dn"><button type="button" class="ib" data-n="-1" aria-label="Previous day">‹</button><b>${dateY(st.day)}</b><button type="button" class="ib" data-n="1" aria-label="Next day">›</button></div><div class="dy-x">${toolsHtml || ""}</div></div><div class="dy-c"></div><div class="dy-st">${stripTitle}</div><div class="dy-s"></div></div></div>`;
+    viz.innerHTML = `<div class="dy"><div class="dy-nav"><div class="hm-host"></div></div><div class="dy-r${stripTitle ? "" : " solo"}"><div class="dy-t"><div class="dn"><button type="button" class="ib" data-n="-1" aria-label="Previous day">‹</button><b>${dateY(st.day)}</b><button type="button" class="ib" data-n="1" aria-label="Next day">›</button></div><div class="dy-x">${toolsHtml || ""}</div></div><div class="dy-c"></div>${stripTitle ? `<div class="dy-st">${stripTitle}</div><div class="dy-s"></div>` : ""}</div></div>`;
     ctx.nav = V.AnnualHeatmap($(".hm-host", viz), { compact: true, shade: V.shader(d0, "net"), sel: st.day, k: k(), label: "Year overview and date selector", onHover: (i, e) => { if (i == null) hideTip(); else showTip(dateY(Math.floor(i / PER)), e.clientX, e.clientY); }, onSelect: setDay });
     viz.querySelectorAll("[data-n]").forEach(b => { b.disabled = b.dataset.n < 0 ? st.day === 0 : st.day === DAYS - 1; b.addEventListener("click", () => setDay(st.day + +b.dataset.n)); });
     return { c: $(".dy-c", viz), s: $(".dy-s", viz), x: $(".dy-x", viz) };
@@ -180,18 +180,23 @@ const MLExplorer = (() => {
   /* ---------- Stage 2: one day ---------- */
   function stageDay(viz, sb) {
     const d0 = D(), v = V.slice(d0.net, st.day), t = V.slice(d0.temp, st.day).map(x => x / KW);
-    const L = dayLayout(viz, `<span class="cap">Average power demand, 15-minute intervals</span>`, "Outdoor temperature, °F");
-    const F = ctx.frame = V.Frame(L.c, { ...domain(), k: k(), t: Math.round(24 * k()), unit: "kW", label: `Daily load curve for ${dateY(st.day)}` });
+    const L = dayLayout(viz, `<span class="cap">Average power demand, 15-minute intervals</span><button type="button" class="mb ov-t" id="mx-temp" aria-pressed="${st.temp}"><i></i>Outdoor temperature</button>`);
+    $("#mx-temp", viz).addEventListener("click", () => { st.temp = !st.temp; render(false); q$("#mx-temp").focus({ preventScroll: true }); });
+    const F = ctx.frame = V.Frame(L.c, { ...domain(), k: k(), t: Math.round(24 * k()), unit: "kW", m: { r: st.temp ? 52 * k() : 14 }, label: `Daily load curve for ${dateY(st.day)}` });
     curve(F, v); missingBand(F);
     if (F.y0 < 0) T(F.over, F.M.l + 8, F.y(0) + 16, "Net export", "halo dimt");
-    F.hover(q => { const i = st.day * PER + q; return d0.missing[i] ? { html: `<b class="mono">${S.hhmm(q)}</b><div>No data received</div>` } : { v: v[q], html: `<b class="mono">${S.hhmm(q)} to ${S.hhmm(q + 1)}</b><div>${kwT(v[q])}${v[q] < 0 ? " exported" : ""}</div><div>${(v[q] / 4).toFixed(3).replace("-", "−")} kWh in the interval</div>` }; });
-    const lo = Math.floor(Math.min(...t) / 10) * 10, hi = Math.ceil(Math.max(...t) / 10) * 10, B = V.Frame(L.s, { y0: lo, y1: Math.max(hi, lo + 10), tick: hi - lo > 30 ? 20 : 10, k: k(), t: 8, label: "Outdoor temperature" });
-    G("path", { d: t.map((y, i) => `${i ? "L" : "M"}${B.x(i + 0.5).toFixed(1)},${B.y(y).toFixed(1)}`).join(""), class: "tmp" }, B.body);
-    B.hover(q => ({ v: t[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${Math.round(t[q])}°F</div>` }));
+    if (st.temp) { // second axis on the right, in the color of the line
+      const lo = Math.floor(Math.min(...t) / 10) * 10, hi = Math.max(Math.ceil(Math.max(...t) / 10) * 10, lo + 20), x1 = F.M.l + F.w, ty = (z) => F.M.t + (hi - z) / (hi - lo) * F.h, step = hi - lo > 40 ? 10 : 5;
+      G("path", { d: t.map((z, i) => `${i ? "L" : "M"}${F.x(i + 0.5).toFixed(1)},${ty(z).toFixed(1)}`).join(""), class: "tmp" }, F.over);
+      G("line", { x1, x2: x1, y1: F.M.t, y2: F.M.t + F.h, class: "tmp-x" }, F.grid);
+      for (let z = lo; z <= hi; z += step) { G("line", { x1, x2: x1 + 4, y1: ty(z), y2: ty(z), class: "tmp-x" }, F.grid); T(F.grid, x1 + 8, ty(z) + 4, String(z), "tmp-t"); }
+      T(F.grid, x1 + 8, F.M.t - 13 * k(), "°F", "tmp-t");
+    }
+    F.hover(q => { const i = st.day * PER + q; return d0.missing[i] ? { html: `<b class="mono">${S.hhmm(q)}</b><div>No data received</div>` } : { v: v[q], html: `<b class="mono">${S.hhmm(q)} to ${S.hhmm(q + 1)}</b><div>${kwT(v[q])}${v[q] < 0 ? " exported" : ""}</div><div>${(v[q] / 4).toFixed(3).replace("-", "−")} kWh in the interval</div>${st.temp ? `<div>${Math.round(t[q])}°F outdoors</div>` : ""}` }; });
     const ok = v.map((x, q) => [x, q]).filter(([, q]) => !d0.missing[st.day * PER + q]);
     if (ok.length) {
-      const mx = ok.reduce((a, b) => b[0] > a[0] ? b : a), mn = ok.reduce((a, b) => b[0] < a[0] ? b : a), jumps = ok.filter(([x, q]) => q && Math.abs(x - v[q - 1]) > 1).length, e = ok.reduce((a, b) => a + b[0], 0) / 4;
-      sb.innerHTML = `<div class="grp">Selected day</div>${row(d0.solar ? "Net energy" : "Energy", f1(e).replace("-", "−") + " kWh")}${row("Highest demand", `${kwT(mx[0])} at ${S.hhmm(mx[1])}`)}${row("Lowest demand", `${kwT(mn[0])} at ${S.hhmm(mn[1])}`)}${row("Load factor", mx[0] > 0 && e > 0 ? Math.round(e / 24 / mx[0] * 100) + "%" : "Not applicable")}${row("Changes above 1 kW", jumps)}
+      const mx = ok.reduce((a, b) => b[0] > a[0] ? b : a), mn = ok.reduce((a, b) => b[0] < a[0] ? b : a), e = ok.reduce((a, b) => a + b[0], 0) / 4;
+      sb.innerHTML = `<div class="grp">Selected day</div>${row(d0.solar ? "Net energy" : "Energy", f1(e).replace("-", "−") + " kWh")}${row("Highest demand", `${kwT(mx[0])} at ${S.hhmm(mx[1])}`)}${row("Lowest demand", `${kwT(mn[0])} at ${S.hhmm(mn[1])}`)}
         <div class="grp">Context</div>${row("Day type", MLData.isWE(st.day) ? "Weekend" : "Weekday")}${row("Outdoor temperature", `${Math.round(Math.min(...t))} to ${Math.round(Math.max(...t))}°F`)}${S.gaps(d0, st.day) ? row("Intervals without data", S.gaps(d0, st.day)) : ""}
         <p class="note">One value every 15 minutes, with no record of what was running. <button type="button" class="lk" id="mx-tbl">View interval data</button></p>`;
       $("#mx-tbl", sb).addEventListener("click", () => drawer("data"));
@@ -207,7 +212,7 @@ const MLExplorer = (() => {
     const n = Math.min(PER + 36, Math.max(PER, Math.ceil((Math.max(PER, ...evs.map(e => e.b - lo)) + (evs.some(e => e.b - lo > PER - 4) ? 8 : 0)) / 12) * 12));
     const L = dayLayout(viz, tg, cur ? `Preceding 30 days, same time axis. Outlined: comparable events` : "Preceding 30 days, same time axis");
     L.x.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { st.cmp = b.dataset.c || null; render(false); }));
-    const v = V.slice(d0.net, st.day, n), dm = domain(n), F = ctx.frame = V.Frame(L.c, { ...dm, y1: V.niceMax(Math.max(...v, 1.5) * 1.16), n, k: k(), t: 50, unit: "kW", label: "Daily load curve with event measurements" });
+    const v = V.slice(d0.net, st.day, n), dm = domain(n), F = ctx.frame = V.Frame(L.c, { ...dm, y1: V.niceMax(Math.max(...v, 1.5) * 1.26), n, k: k(), t: 50, unit: "kW", label: "Daily load curve with event measurements" });
     curve(F, v); missingBand(F);
     if (n > PER) { G("line", { x1: F.x(PER), x2: F.x(PER), y1: F.M.t, y2: F.M.t + F.h, class: "mid" }, F.grid); T(F.over, F.x(PER) + 6, F.M.t + 12, S.dLong(st.day + 1).split(" ")[0], "halo dimt"); }
     F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${kwT(v[q])}</div>` }));
@@ -235,9 +240,11 @@ const MLExplorer = (() => {
     const lvl = bgM + cur.inc, yT = Math.max(F.M.t + 12, F.y(Math.max(...seg)) - 16), A = {}, grp = (id) => A[id] = G("g", { class: "an", "data-a": id }, F.over);
     let g = grp("bg"); G("path", { d: V.bandPath(base.map((x, i) => Math.min(x, seg[i])), seg.map((s, i) => Math.max(s, base[i])), F.x, F.y).replace(/([ML])/g, "$1"), transform: `translate(${xa - F.x(0)},0)`, class: "ex-f" }, g);
     G("line", { x1: Math.max(F.M.l, xa - 34), x2: Math.min(F.M.l + F.w, xb + 34), y1: F.y(cur.bgA), y2: F.y(cur.bgB), class: "bgl" }, g);
-    const early = xa - 40 < F.M.l + 130 * k(), inside = early && xb + 40 + 130 * k() > F.M.l + F.w; T(g, inside ? xa + (xb - xa) * 0.4 : early ? xb + 40 : xa - 40, (inside ? F.y(cur.bgA + (cur.bgB - cur.bgA) * 0.4) - 5 : F.y(early ? cur.bgB : cur.bgA)) - 7, `Background ${inside ? `${f1(cur.bgA)} to ${f1(cur.bgB)}` : f1(early ? cur.bgB : cur.bgA)} kW`.replace("-", "−"), "halo", early ? "start" : "end");
+    const early = xa - 40 < F.M.l + 130 * k(), inside = early && xb + 40 + 130 * k() > F.M.l + F.w; T(g, inside ? xa + (xb - xa) * 0.4 : early ? xb + 40 : xa - 40, Math.min(F.M.t + F.h - 12, (inside ? F.y(cur.bgA + (cur.bgB - cur.bgA) * 0.4) - 5 : F.y(early ? cur.bgB : cur.bgA)) - 7), `Background ${inside ? `${f1(cur.bgA)} to ${f1(cur.bgB)}` : f1(early ? cur.bgB : cur.bgA)} kW`.replace("-", "−"), "halo", early ? "start" : "end");
     g = grp("inc"); const left = !wide && xb + 100 > F.M.l + F.w, xi = wide ? xa + clamp((xb - xa) * 0.17, 12, 90) : left ? xa - 12 : xb + 12; G("path", { d: `M${xi - 4},${F.y(bgM)}h8M${xi},${F.y(bgM)}V${F.y(lvl)}M${xi - 4},${F.y(lvl)}h8`, class: "dim-l" }, g); T(g, xi + (left ? -10 : 10), (F.y(bgM) + F.y(lvl)) / 2 + 5, `+ ${f1(cur.inc)} kW`, "halo strong", left ? "end" : "start");
-    g = grp("time"); [xa, xb].forEach(x => G("line", { x1: x, x2: x, y1: yT - 5, y2: F.M.t + F.h, class: "ev-l" }, g)); T(g, wide ? xa + 6 : xa - 6, F.M.t + F.h - 8, S.hhmm(cur.a), "halo mono", wide ? "start" : "end"); T(g, wide ? xb - 6 : xb + 6, F.M.t + F.h - 8, S.hhmm(cur.b), "halo mono", wide ? "end" : "start");
+    g = grp("time"); [xa, xb].forEach(x => G("line", { x1: x, x2: x, y1: yT - 5, y2: F.M.t + F.h, class: "ev-l" }, g));
+    if (xb - xa > 150 * k()) { T(g, xa + 6, F.M.t + F.h - 8, S.hhmm(cur.a), "halo mono"); T(g, xb - 6, F.M.t + F.h - 8, S.hhmm(cur.b), "halo mono", "end"); }
+    else { const h = 62 * k(); T(g, clamp((xa + xb) / 2, F.M.l + h, F.M.l + F.w - h), yT - 23 * k(), `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`, "halo mono", "middle"); }
     g = grp("dur"); G("path", { d: `M${xa},${yT}H${xb}`, class: "dim-l" }, g); T(g, (xa + xb) / 2, yT - 7, S.dur(cur.len), "halo strong", "middle");
     if (cur.len > 3) { g = grp("var"); const e2 = Math.max(0.06, cur.sd); G("rect", { x: xa, y: F.y(lvl + e2), width: xb - xa, height: Math.max(2, F.y(lvl - e2) - F.y(lvl + e2)), class: "var" }, g); }
     if (cur.taper) { g = grp("tap"); const x0 = F.x(b - cur.taper - 1), yA = F.y(v[b - cur.taper - 1]) - 6, yB = Math.max(yA + 16, F.y(v[b - 1]) - 6); G("path", { d: `M${x0},${yA}L${xb + 6},${yB}`, class: "tap" }, g); T(g, xb + 12, F.y(cur.bgB + cur.inc * 0.76), "Taper", "halo"); }
@@ -347,9 +354,9 @@ const MLExplorer = (() => {
   function stageAttributes(viz, sb) {
     const d0 = D(), ids = MLEngines.apps(d0).concat(d0.solar ? ["solar"] : []); if (!ids.includes(st.app)) st.app = ids[0];
     const nm = (a) => a === "hvac" ? "HVAC" : MLData.app(a).name, a = st.app, both = st.mode === "compare", showNet = !both && st.view === "net";
-    const lg = (id, w) => id === "net" ? V.legend(V.RAMP, "Meter signal, kW", { neg: !!d0.solar, w }) : id === "hvac" ? [["cool", "Cooling, kW"], ["heat", "Heating, kW"]].filter(([z]) => S.present(d0).includes(z)).map(([z, t], j) => V.legend(V.appRamp(MLData.app(z).color), t, { w: w > 200 ? 200 : 118, miss: !j && !both })).join("") : V.legend(V.appRamp(MLData.app(id).color), nm(id) + ", kW", { w });
+    const lg = (id) => V.legend(id === "net" ? [{ stops: V.RAMP, title: "Meter signal, kW", neg: !!d0.solar }] : id === "hvac" ? [["cool", "Cooling, kW"], ["heat", "Heating, kW"]].filter(([z]) => S.present(d0).includes(z)).map(([z, title]) => ({ stops: V.appRamp(MLData.app(z).color), title })) : [{ stops: V.appRamp(MLData.app(id).color), title: nm(id) + ", kW" }]);
     viz.innerHTML = `<div class="yr"><div class="dy-t"><div class="tg" role="group" aria-label="Appliance">${ids.map(z => `<button type="button" data-a="${z}" aria-pressed="${z === a}"><i style="background:${z === "hvac" ? MLEngines.colorOf("hvac", d0) : MLData.app(z).color}"></i>${nm(z)}</button>`).join("")}</div><span class="mx-sp"></span>${both ? "" : `<div class="tg" role="group" aria-label="Signal"><button type="button" data-v="net" aria-pressed="${showNet}">Meter signal</button><button type="button" data-v="app" aria-pressed="${!showNet}">Appliance estimate</button></div>`}<div class="tg" role="group" aria-label="Layout"><button type="button" data-m="single" aria-pressed="${!both}">Single</button><button type="button" data-m="compare" aria-pressed="${both}">Comparison</button></div></div>
-      <div class="hms${both ? " two" : ""}">${both ? `<div><div class="cm-t"><b>Meter signal</b></div><div class="hm-host"></div><div class="lgs">${lg("net", 170)}</div></div><div><div class="cm-t"><b>${nm(a)}, estimated</b></div><div class="hm-host"></div><div class="lgs">${lg(a, 170)}</div></div>` : `<div><div class="hm-host"></div><div class="lgs">${lg(showNet ? "net" : a, 230)}</div></div>`}</div></div>`;
+      <div class="hms${both ? " two" : ""}">${both ? `<div><div class="cm-t"><b>Meter signal</b></div><div class="hmr"><div class="hm-host"></div>${lg("net")}</div></div><div><div class="cm-t"><b>${nm(a)}, estimated</b></div><div class="hmr"><div class="hm-host"></div>${lg(a)}</div></div>` : `<div class="hmr"><div class="hm-host"></div>${lg(showNet ? "net" : a)}</div>`}</div></div>`;
     viz.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { st.app = b.dataset.a; st.view = "app"; render(false); }));
     viz.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => { st.view = b.dataset.v; render(false); })); viz.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { st.mode = b.dataset.m; render(false); }));
     const hosts = viz.querySelectorAll(".hm-host"), hs = [], ap = S.at(d0, a);

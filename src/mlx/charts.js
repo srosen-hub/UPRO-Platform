@@ -59,7 +59,7 @@ const MLViz = (() => {
     }
     g.putImageData(img, 0, 0);
   }
-  const clock = (h) => `${String(((h % 24) + 24) % 24 === 0 && h >= 24 ? (h === 24 ? 24 : h % 24) : h % 24).padStart(2, "0")}:00`;
+  const clock = (h) => { const x = ((h % 24) + 24) % 24; return `${x % 12 || 12} ${x < 12 ? "AM" : "PM"}`; };
   const G = (tag, a, p) => svgEl(tag, a, p);
   const T = (p, x, y, s, c = "", anchor = "start") => { const t = G("text", { x, y, class: "t " + c, "text-anchor": anchor }, p); t.textContent = s; return t; };
 
@@ -67,7 +67,7 @@ const MLViz = (() => {
   function AnnualHeatmap(host, o) {
     host.innerHTML = "";
     const box = host.getBoundingClientRect(), W = Math.floor(box.width), Hh = Math.floor(box.height), big = !o.compact, k = o.k || 1;
-    const M = big ? { l: o.noMonths ? 4 : 38 * k, r: 10, t: 6, b: 24 * k } : { l: 30 * k, r: 8, t: 2, b: 24 * k };
+    const M = big ? { l: 64 * k, r: 10, t: 6, b: 46 * k } : { l: 34 * k, r: 8, t: 2, b: 24 * k };
     const w = Math.max(40, W - M.l - M.r), h = Math.max(80, Hh - M.t - M.b);
     const cv = el("canvas", { class: "hm-cv", role: "img", "aria-label": o.label || "Annual energy consumption heatmap, 365 days by 96 intervals" });
     cv.style.left = M.l + "px"; cv.style.top = M.t + "px"; host.append(cv);
@@ -76,11 +76,12 @@ const MLViz = (() => {
     const seps = G("g", {}, s);
     MON.forEach((m, i) => {
       const a = MLData.doy(i + 1, 1), b = i < 11 ? MLData.doy(i + 2, 1) : DAYS;
-      if (i) G("line", { x1: M.l - (o.noMonths ? 0 : 5), x2: M.l + w, y1: rowY(a), y2: rowY(a), class: "sep" }, seps);
-      if (!o.noMonths) T(s, M.l - 9, rowY((a + b) / 2) + 4, big ? m : m[0], "", "end");
+      if (i) G("line", { x1: M.l - 5, x2: M.l + w, y1: rowY(a), y2: rowY(a), class: "sep" }, seps);
+      T(s, M.l - 9, rowY((a + b) / 2) + 4, m, big ? "axl" : "axs", "end");
     });
-    const tk = big ? (w > 460 ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24]) : [0, 12, 24];
-    tk.forEach(t => { const x = M.l + t / 24 * w; G("line", { x1: x, x2: x, y1: M.t + h, y2: M.t + h + 4, class: "tick" }, s); T(s, x, M.t + h + 17 * k, big ? clock(t) : String(t).padStart(2, "0"), "", t === 0 ? "start" : t === 24 ? "end" : "middle"); });
+    const tk = big ? (w > 560 * k ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24]) : [6, 18];
+    if (big) { T(s, M.l + w / 2, M.t + h + 39 * k, "Hour of day", "axt", "middle"); const x = 16 * k, y = M.t + h / 2, t = T(s, x, y, "Month", "axt", "middle"); t.setAttribute("transform", `rotate(-90 ${x} ${y})`); }
+    tk.forEach(t => { const x = M.l + t / 24 * w; G("line", { x1: x, x2: x, y1: M.t + h, y2: M.t + h + 4, class: "tick" }, s); T(s, x, M.t + h + 18 * k, clock(t), big ? "axl" : "axs", t === 0 ? "start" : t === 24 ? "end" : "middle"); });
     const marks = G("g", {}, s), selG = G("g", {}, s), hovG = G("g", { opacity: 0, class: "hov" }, s);
     G("rect", { x: M.l - 1, width: w + 2, height: Math.max(3, rowH + 2), class: "hov-row" }, hovG);
     const cell = G("rect", { width: Math.max(4, w / PER + 2), height: Math.max(4, rowH + 3), class: "hov-cell" }, hovG);
@@ -111,12 +112,12 @@ const MLViz = (() => {
     return api;
   }
 
-  /* continuous scale legend with numeric ticks at their true positions */
-  function legend(stops, title, opts = {}) {
-    const neg = opts.neg, ticks = [0, 1, 2, 4, 8, 12];
-    const grad = (a) => `linear-gradient(90deg,${a.join(",")})`;
-    const seg = (a, rev, w) => `<span class="lg-seg" style="width:${w}px"><i style="background:${grad(rev ? [...a].reverse() : a)}"></i>${(rev ? [2, 8] : ticks).map(t => `<em style="left:${(rev ? 1 - pos(t) : pos(t)) * 100}%">${rev ? "−" + t : t === 12 ? "12+" : t}</em>`).join("")}</span>`;
-    return `<div class="lg"><span class="lg-t">${title}</span>${neg ? seg(EXPORT, true, 96) : ""}${seg(stops, false, opts.w || 230)}${opts.miss === false ? "" : `<span class="lg-m"><b style="background:${MISSING}"></b>No data</span>`}</div>`;
+  /* vertical color scale, drawn to the right of a heatmap, with ticks at their true positions.
+     items: [{ stops, title, neg }]; neg adds the net export scale below zero */
+  function legend(items) {
+    const ticks = [0, 1, 2, 4, 8, 12], grad = (a, dir) => `linear-gradient(${dir},${a.join(",")})`;
+    const seg = (a, neg) => `<span class="lg-seg${neg ? " neg" : ""}"><i style="background:${grad(a, neg ? "180deg" : "0deg")}"></i>${(neg ? [2, 8] : ticks).map(t => `<em style="top:${(neg ? pos(t) : 1 - pos(t)) * 100}%">${neg ? "−" + t : t === 12 ? "12+" : t}</em>`).join("")}</span>`;
+    return `<div class="lg">${items.map(z => `<div class="lg-b"><span class="lg-t">${z.title}</span>${seg(z.stops)}${z.neg ? seg(EXPORT, true) + '<span class="lg-t x">Export to grid</span>' : ""}</div>`).join("")}<span class="lg-m"><b style="background:${MISSING}"></b>No data</span></div>`;
   }
 
   /* ---- DayChart: SVG chart on a shared 24-hour axis ---- */

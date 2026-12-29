@@ -11,7 +11,7 @@ const MLEngines = (() => {
     { id: "fc", name: "Load forecasting", node: "e-fc", uc: "forecast", q: "What happens as adoption grows?" },
   ];
   // Assumptions, shown on screen wherever they are used
-  const SHIFT = { ev: { share: 100, to: [23, 5], label: "23:00 to 05:00" }, hvac: { share: 30, to: [12, 16], label: "12:00 to 16:00 (pre-conditioning)" }, wh: { share: 70, to: [10, 15], label: "10:00 to 15:00" }, pool: { share: 100, to: [8, 15], label: "08:00 to 15:00" } };
+  const SHIFT = { ev: { share: 100, to: [23, 5], label: "11 PM to 5 AM" }, hvac: { share: 30, to: [12, 16], label: "12 to 4 PM (pre-conditioning)" }, wh: { share: 70, to: [10, 15], label: "10 AM to 3 PM" }, pool: { share: 100, to: [8, 15], label: "8 AM to 3 PM" } };
   const st = { share: null, homes: 5, win: 17, chan: "email", managed: false };
   const usd = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v).toFixed(Math.abs(v) < 100 ? 2 : 0)}`;
   const nameOf = (a) => a === "hvac" ? "Heating and cooling" : MLData.app(a).name, lower = (a) => a === "ev" ? "EV charging" : nameOf(a).toLowerCase();

@@ -6,7 +6,7 @@ const MLStats = (() => {
   const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const quant = (a, q) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[clamp(Math.floor(q * s.length), 0, s.length - 1)] : 0; };
-  const hhmm = (i) => { const m = ((Math.round(i * 15) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+  const hhmm = (i) => { const m = ((Math.round(i * 15) % 1440) + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
   const dur = (iv) => { const m = Math.round(iv * 15); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}m` : ""}`; };
   const dLong = (d) => { const t = MLData.date(d); return `${DOW[t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
   const memo = new Map(), once = (k, fn) => { if (!memo.has(k)) memo.set(k, fn()); return memo.get(k); };
@@ -83,7 +83,7 @@ const MLStats = (() => {
   const sessions = (D, id) => once(D.id + "ses" + id, () => { const [thr, gap, min] = SPEC[id]; return runs(D.wh[id], id === "wh" ? 200 : thr, 0, N, gap).filter(([a, b]) => b - a >= (id === "wh" ? 1 : min)).map(([a, b]) => { let e = 0, pk = 0, mx = 0; for (let i = a; i < b; i++) { e += D.wh[id][i]; if (onPeak(i)) pk += D.wh[id][i]; mx = Math.max(mx, D.wh[id][i]); } return { a, b, e: e / 1000, pk: pk / 1000, mx: mx * KW, d: Math.floor(a / PER) }; }); });
   const profile24 = (D, id, d0 = 0, d1 = DAYS) => { const a = at(D, id), h = new Array(24).fill(0); let t = 0; for (let i = d0 * PER; i < d1 * PER; i++) { h[Math.floor((i % PER) / 4)] += a[i]; t += a[i]; } return h.map(v => t ? v / t : 0); };
   /* narrowest window of the day that holds a share of energy */
-  function window24(p, share = 0.6) { let best = [0, 24]; for (let s = 0; s < 24; s++) { let e = 0, k = 0; while (e < share && k < 24) { e += p[(s + k) % 24]; k++; } if (k < best[1]) best = [s, k]; } return `${String(best[0]).padStart(2, "0")}:00 to ${String((best[0] + best[1]) % 24).padStart(2, "0")}:00`; }
+  function window24(p, share = 0.6) { let best = [0, 24]; for (let s = 0; s < 24; s++) { let e = 0, k = 0; while (e < share && k < 24) { e += p[(s + k) % 24]; k++; } if (k < best[1]) best = [s, k]; } return `${hhmm(best[0] * 4)} to ${hhmm((best[0] + best[1]) * 4)}`.replace(/:00/g, ""); }
 
   function evAttr(D) {
     return once(D.id + "evA", () => {
@@ -135,41 +135,40 @@ const MLStats = (() => {
     return { kwh: kwh(D.solar, 0, DAYS), exp: ex / 1000, self: self / 1000, expDays: hrs.size, peak: mx * KW };
   }
 
-  /* recommended days: chosen by rule from the dataset, never on days with missing intervals */
-  function recommended(D) {
-    return once(D.id + "rec", () => {
-      const used = [], full = Array.from({ length: DAYS - 2 }, (_, d) => d + 1).filter(d => !gaps(D, d) && !gaps(D, d + 1));
-      const pick = (label, hint, score, f = () => true) => { let b = -1, bs = -Infinity; full.forEach(d => { if (used.some(u => Math.abs(u.d - d) < 5) || !f(d)) return; const s = score(d); if (s > bs) { bs = s; b = d; } }); if (b >= 0 && bs > -1e8) used.push({ d: b, label, hint }); };
-      const E = (id, d) => kwh(D.wh[id], d), top = (d, id) => events(D, d).filter(e => e.app === id).sort((x, y) => y.e - x.e)[0];
-      const evScore = (d, h0, h1, len, ov) => { const e = top(d, "ev"); if (!e) return -1e9; const h = (e.a % PER) / 4; if (h < h0 || h > h1) return -1e9; return -Math.abs(e.len / 4 - len) * 2 + (e.taper ? 14 : 0) - Math.abs(e.inc - D.premise.ev.kw) * 2.5 - e.sd * 5 + ov(d); };
-      if (D.premise.ev) {
-        const A = D.premise.ev, sh = A.shift > 0 ? A.shift : DAYS;
-        pick("Sustained evening demand", "A long, steady step in the evening", d => (top(d, "ev") && top(d, "ev").b % PER < 60 ? -40 : 0) + evScore(d, 17.4, 19.4, 3.5, x => Math.min(3, E("cool", x) * 0.2) + (E("wh", x) > 3 ? 1 : 0)), d => d < sh && d > Math.max(130, A.from + 34));
-        pick("Demand across midnight", "Continues into the following morning", d => evScore(d, 21, 24, 4.2, () => 0) + (events(D, d).some(e => e.app === "ev" && e.b > (d + 1) * PER + 5) ? 3 : -4), d => A.shift < 0 || d > sh);
-        pick("Weekend daytime load", "A comparable step at a different hour", d => evScore(d, 9.5, 14.8, 2.8, () => 0), d => MLData.isWE(d) && d < sh && d > 60);
+  /* example days: chosen by rule from days with complete data. The one flagged `main` opens first. */
+  function examples(D) {
+    return once(D.id + "ex", () => {
+      const out = [], full = Array.from({ length: DAYS - 2 }, (_, d) => d + 1).filter(d => !gaps(D, d) && !gaps(D, d + 1)), P = D.premise;
+      const add = (label, score, f = () => true, main) => { let b = -1, bs = -1e8; full.forEach(d => { if (!f(d)) return; const s = score(d); if (s > bs) { bs = s; b = d; } }); if (b >= 0 && !out.some(o => o.d === b)) out.push({ d: b, label, main }); };
+      const E = (id, d) => kwh(D.wh[id], d), hvac = (d) => E("cool", d) + E("heat", d), top = (d, id) => events(D, d).filter(e => e.app === id).sort((x, y) => y.e - x.e)[0];
+      const evScore = (d, h0, h1, len, ov) => { const e = top(d, "ev"); if (!e) return -1e9; const h = (e.a % PER) / 4; if (h < h0 || h > h1) return -1e9; return -Math.abs(e.len / 4 - len) * 2 + (e.taper ? 14 : 0) - Math.abs(e.inc - P.ev.kw) * 2.5 - e.sd * 5 + ov(d); };
+      const home = (d) => !D.occ[d].away, firstDay = (d) => -d;
+      if (P.ev) {
+        const A = evAttr(D), sh = A.changed ? A.changed.d : DAYS;
+        if (A.first > 30) add("Customer begins charging EV at home", firstDay, d => d >= A.first && E("ev", d) > 3);
+        add("Evening EV charging", d => (top(d, "ev") && top(d, "ev").b % PER < 60 ? -40 : 0) + evScore(d, 17.4, 19.4, 3.5, x => Math.min(3, E("cool", x) * 0.2) + (E("wh", x) > 3 ? 1 : 0)), d => d < sh && d > Math.max(130, A.first + 34), true);
+        if (A.changed) add("EV charging moves to overnight", firstDay, d => d >= sh && !!top(d, "ev") && top(d, "ev").a % PER >= 88);
       }
-      if (D.premise.hp) pick("Coldest weather", "High demand from early morning", d => E("heat", d));
       if (D.solar) {
-        pick("Clear spring day", "Net demand falls below zero at midday", d => kwh(D.solar, d) - E("cool", d) * 0.5 + (events(D, d).some(e => e.app === "wh") ? 1 : 0), d => d > 80 && d < 150);
-        pick("Hot day, high evening demand", "Demand rises as the daytime dip ends", d => { let s = 0; for (let i = d * PER + 72; i < d * PER + 88; i++) s += D.net[i]; return s / 1000; }, d => d > 150 && d < 260);
-        pick("Broken cloud", "Irregular interval-to-interval variation", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
+        add("Clear day, high solar generation", d => kwh(D.solar, d) - E("cool", d) * 0.5 + (events(D, d).some(e => e.app === "wh") ? 1 : 0), d => d > 80 && d < 150, true);
+        add("Low solar generation", d => -kwh(D.solar, d));
+        add("Solar generation with passing clouds", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
       }
-      if (D.premise.pool) {
-        pick("Hot weekday", "Demand climbs through the afternoon", d => E("cool", d) + E("pool", d), d => !MLData.isWE(d));
-        pick("Mild spring day", "One flat daytime block, little else", d => -E("cool", d) * 3 + E("pool", d) - E("other", d) * 0.2, d => d > 85 && d < 140);
-        pick("Hot day, late season", "Compare with similar weather in June", d => E("cool", d), d => d > 238 && d < 275);
-      } else pick("Hottest weather", "Demand follows outdoor temperature", d => E("cool", d));
-      pick("Low occupancy", "Little variation beyond the background", d => -kwh(D.gross, d), d => D.occ[d].away && D.occ[d - 1].away);
-      return used.slice(0, 5);
+      if (P.pool) add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
+      add("Highest HVAC usage", hvac, () => true, !P.ev && !D.solar);
+      if (P.pool) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
+      if (P.hp) { add("Highest cooling usage", d => E("cool", d)); add("Little heating or cooling", d => -hvac(d) - E("other", d) * 0.1, home); }
+      add("Customer away from home", d => -kwh(D.gross, d), d => D.occ[d].away && D.occ[d - 1].away);
+      return out;
     });
   }
 
   /* illustrative tariff used by the rate, bill and CX examples */
-  const RATE = { off: 0.13, on: 0.36, exp: 0.06, label: "Illustrative time-of-use rate: $0.36/kWh weekdays 16:00 to 21:00, $0.13/kWh otherwise, $0.06/kWh export credit" };
+  const RATE = { off: 0.13, on: 0.36, exp: 0.06, label: "Illustrative time-of-use rate: $0.36/kWh weekdays 4 to 9 PM, $0.13/kWh otherwise, $0.06/kWh export credit" };
   const price = (i) => onPeak(i) ? RATE.on : RATE.off;
   const cost = (D, id, d0, d1) => { const a = at(D, id); let c = 0; for (let i = d0 * PER; i < d1 * PER; i++) c += (a[i] < 0 ? a[i] * RATE.exp : a[i] * price(i)) / 1000; return c; };
   /* mean kW by interval of day */
   const meanDay = (a, d0, d1, f = () => true) => { const s = new Float64Array(PER); let n = 0; for (let d = d0; d < d1; d++) { if (!f(d)) continue; n++; for (let q = 0; q < PER; q++) s[q] += a[d * PER + q] * KW; } return s.map(v => n ? v / n : 0); };
 
-  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, recommended, profile24, window24, RATE, price, cost, meanDay, onPeak, dailyT, sessions };
+  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, RATE, price, cost, meanDay, onPeak, dailyT, sessions };
 })();
