@@ -10,6 +10,6 @@ cd "$(dirname "$0")/.."
   echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">'
   echo '<style>'; cat src/base.css src/mlx/styles.css; echo '</style></head><body>'
   echo '<div class="tip" id="tip" hidden></div>'
-  echo '<script>(() => {"use strict";'; for f in brand shell mlx/data mlx/analysis mlx/charts mlx/explorer init; do cat src/$f.js; echo; done; echo '})();</script></body></html>'
+  echo '<script>(() => {"use strict";'; for f in brand shell mlx/data mlx/analysis mlx/charts mlx/icons mlx/explorer init; do cat src/$f.js; echo; done; echo '})();</script></body></html>'
 } > index.html
 echo "built index.html"

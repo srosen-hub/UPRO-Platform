@@ -22,7 +22,7 @@ const MLData = (() => {
     { id: "pool",  name: "Pool pump",         color: "#ff6d9f" },
     { id: "wh",    name: "Water heating",     color: "#ff7a00" },
     { id: "light", name: "Lighting",          color: "#efef42" },
-    { id: "other", name: "Everything else",   color: "#606f89" },
+    { id: "other", name: "Other",             color: "#606f89" },
     { id: "cool",  name: "Cooling",           color: "#009af8" },
     { id: "heat",  name: "Heating",           color: "#f83e16" },
   ];

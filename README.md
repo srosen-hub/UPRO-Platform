@@ -23,6 +23,7 @@ src/mlx/         the explorer
                  swap in production outputs)
   analysis.js    event detection, measured characteristics, attributes, example days
   charts.js      heatmap and its color scales, SVG chart frame, heatmap to load curve transition
+  icons.js       attribute and end-use icons
   explorer.js    page, shared state and the five stages
   styles.css     explorer styles
 scripts/build.sh assembles src/ into index.html

@@ -6,12 +6,13 @@ const MLExplorer = (() => {
     { nav: "Daily signal", h: "One day of meter data", p: () => "This is the home's total use through the day. The meter does not say which appliances were on." },
     { nav: "Features", h: "Patterns in the signal", p: () => "Appliances leave patterns in the meter total. Pick one to see the clues in it and where else it shows up." },
     { nav: "Disaggregation", h: "The same day, split by appliance", p: () => "Each color is one appliance. Together they add up to the meter total. Click one to see it alone." },
-    { nav: "Appliance intelligence", h: "One appliance over the year", p: () => "" },
+    { nav: "Attributes", h: "One appliance over the year", p: () => "" },
   ];
   const st = { premise: MLData.PREMISES[0].id, day: null, stage: 0, ev: null, hidden: new Set(), iso: null, app: null, mode: "single", temp: false };
   let root = null, stop = null, ctx = {};
   const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
+  const att = (icon, a, b) => `<div class="at">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
   const f1 = (v) => v.toFixed(1), n0 = (v) => Math.round(v).toLocaleString("en-US"), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
   const dateY = (d) => `${S.dLong(d)} 2025`, dm = (d) => S.dLong(d).split(" ").slice(1).join(" ");
 
@@ -210,7 +211,7 @@ const MLExplorer = (() => {
         [`Lasts ${S.dur(cur.len)}`, `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often];
     const P = MLData.app(cur.app);
     sb.innerHTML = `<div class="grp">Clues in this pattern</div><div class="clu">${clues.map(([t, d], i) => `<button type="button" data-k="${i + 1}" aria-pressed="false"><i class="bdg">${i + 1}</i><span><b>${t}</b><em>${d}</em></span></button>`).join("")}</div>
-      ${sm.list.length ? '<div class="mini big"></div>' : ""}<div class="cand"><span>Looks like</span><b><i class="sq" style="background:${P.color}"></i>${P.name}</b></div>`;
+      ${sm.list.length ? '<div class="mini big"></div>' : ""}<div class="end" style="--c:${P.color}">${MLIcons(cur.app)}<div><span>Likely end use</span><b>${P.name}</b><em>Based on the clues above</em></div></div>`;
     if (sm.list.length) lineup($(".mini", sb), d0, cur, sm.list);
     let on = null; const focus = (id) => { for (const z in A) A[z].classList.toggle("mute", id != null && +z !== +id); };
     sb.querySelectorAll("[data-k]").forEach(z => { const id = z.dataset.k;
@@ -293,44 +294,44 @@ const MLExplorer = (() => {
     const mk = (h, id) => { const z = V.AnnualHeatmap(h, { shade: V.shader(d0, id), sel: st.day, k: k(), label: `Annual heatmap, ${id === "net" ? "meter total" : A.name}`, onHover: (i, e) => { hs.forEach(o => o !== z && o.hover(i)); heatTip(d0, i, e, tipX); }, onSelect: (d) => { st.day = d; st.ev = null; hs.forEach(o => o.select(d)); q$("#mx-date").textContent = dateY(d); } }); hs.push(z); return z; };
     if (both) mk(hosts[0], "net"); const H = mk(hosts[both ? 1 : 0], a); ctx.heat = hs[0];
 
-    const e = S.kwh(ap, 0, DAYS), tot = S.kwh(d0.gross, 0, DAYS), used = row("Used in the year", n0(e) + " kWh"), share = row("Share of the home's use", Math.round(e / tot * 100) + "%"), perDay = (x, y) => S.kwh(ap, x, y) / (y - x), jja = perDay(151, 243), win = (S.kwh(ap, 0, 59) + S.kwh(ap, 334, DAYS)) / 90;
+    const e = S.kwh(ap, 0, DAYS), tot = S.kwh(d0.gross, 0, DAYS), used = att("energy", "Used in the year", n0(e) + " kWh"), share = att("share", "Share of the home's use", Math.round(e / tot * 100) + "%"), perDay = (x, y) => S.kwh(ap, x, y) / (y - x), jja = perDay(151, 243), win = (S.kwh(ap, 0, 59) + S.kwh(ap, 334, DAYS)) / 90;
     let p = "", html = "", mini = (h) => prof(h, [["Use by hour of day", S.profile24(d0, a), A.color]]);
     if (a === "ev") {
       const E = S.evAttr(d0), c = E.changed;
       if (E.first > 1) H.mark(E.first, `First charge at home, ${dm(E.first)}`); if (c) H.mark(c.d, `Charging time changes, ${dm(c.d)}`);
       p = `Each line is a charging session.${E.first > 1 ? ` The first one is on ${dm(E.first)}.` : ""}${c ? ` From ${dm(c.d)}, it usually runs ${E.win} instead of ${E.winBefore}.` : ""}`;
-      html = used + row("Charging sessions", E.S.length) + row("Average session", S.dur(E.dur)) + row("Charging power", f1(E.kw) + " kW") + row("Usual time", E.win);
+      html = used + att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("count", "Charging sessions", `${E.S.length}, about ${n0(E.freq)} a week`) + att("length", "Average session", S.dur(E.dur)) + att("power", "Charging power", f1(E.kw) + " kW") + att("time", "Usual time", E.win);
       if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
     } else if (a === "cool" || a === "heat") {
       const Z = S.hvacAttr(d0), M = Z[a], c = a === "cool" && Z.cmp && Z.cmp.pct >= 0.1 ? Z.cmp : null, warm = a === "cool";
       p = `${warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside."}${c ? ` From late July it used ${Math.round(c.pct * 100)}% more than on earlier days with similar weather, which can mean the unit needs service.` : ""}`;
-      html = used + share + (M ? row("Power when running", f1(M.kw) + " kW") + row("Hours per day in season", f1(M.hours)) + row(`Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
+      html = used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + att("length", "Hours per day in season", f1(M.hours)) + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
       mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
       const W = S.whAttr(d0);
       p = "The tank reheats in short bursts, mostly in the morning and evening.";
-      html = used + share + row("Power when heating", f1(W.kw) + " kW") + row("Usual morning start", S.hhmm(W.am)) + row("Usual evening start", S.hhmm(W.pm));
+      html = used + share + att("power", "Power when heating", f1(W.kw) + " kW") + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm));
     } else if (a === "pool") {
       const O = S.poolAttr(d0), closed = S.kwh(ap, 0, 59) < 1;
       p = closed ? "The pump runs on a daily schedule while the pool is open and is off in winter." : "The pump runs on a daily schedule, with longer hours in summer.";
-      html = used + share + row("Power when running", f1(O.kw) + " kW") + row("Usual start", S.hhmm(O.start)) + row("Hours per day in summer", f1(O.summer));
+      html = used + share + att("power", "Power when running", f1(O.kw) + " kW") + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer));
     } else if (a === "solar") {
       const O = S.solarAttr(d0);
       p = "The panels generate during daylight. What the home does not use goes back to the grid.";
-      html = row("Generated in the year", n0(O.kwh) + " kWh") + row("Used in the home", `${n0(O.self)} kWh`) + row("Sent to the grid", `${n0(O.exp)} kWh`) + row("Highest output", f1(O.peak) + " kW");
+      html = att("energy", "Generated in the year", n0(O.kwh) + " kWh") + att("home", "Used in the home", `${n0(O.self)} kWh`) + att("grid", "Sent to the grid", `${n0(O.exp)} kWh`) + att("power", "Highest output", f1(O.peak) + " kW");
       mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), A.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
     } else if (a === "ao") {
       p = "This is power the home uses all the time, such as routers, clocks and devices on standby.";
-      html = used + share + row("Average power", Math.round(e / DAYS / 24 * 1000) + " W"); mini = null;
+      html = used + share + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W"); mini = null;
     } else if (a === "ref") {
       p = "The refrigerator cycles on and off all day, every day.";
-      html = used + share + row("Average power", Math.round(e / DAYS / 24 * 1000) + " W") + row("Per day in summer", jja.toFixed(2) + " kWh") + row("Per day in winter", win.toFixed(2) + " kWh");
+      html = used + share + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W") + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
     } else if (a === "light") {
       p = "Lights are on in the morning and evening, and for longer in winter.";
-      html = used + share + row("Per day in summer", jja.toFixed(2) + " kWh") + row("Per day in winter", win.toFixed(2) + " kWh");
+      html = used + share + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
     }
-    q$(".side-h h2").textContent = `${A.name} over the year`; q$(".side-h p").textContent = p;
-    sb.innerHTML = `${html}${mini ? '<div class="mini"></div>' : ""}`; if (mini) mini($(".mini", sb));
+    q$(".side-h h2").textContent = `${A.name} attributes`; q$(".side-h p").textContent = p;
+    sb.innerHTML = `<div class="ats">${html}</div>${mini ? '<div class="mini"></div>' : ""}`; if (mini) mini($(".mini", sb));
   }
   const miniKey = (h, l) => h.insertAdjacentHTML("beforeend", `<div class="mk">${l.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div><div class="mc"></div>`);
   function prof(h, series) {

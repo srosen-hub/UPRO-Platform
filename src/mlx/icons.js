@@ -1,0 +1,26 @@
+/* ---------- line icons: one per attribute type and one per end use (24 x 24, stroke) ---------- */
+const MLIcons = (() => {
+  const P = {
+    // attribute types
+    energy: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+    share: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>',
+    power: '<path d="M4 17a9 9 0 1 1 16 0M12 14l4-5"/><circle cx="12" cy="14.5" r="1.4"/>',
+    time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+    length: '<path d="M7 3h10M7 21h10M8 3v3.5l4 5.5 4-5.5V3M8 21v-3.5l4-5.5 4 5.5V21"/>',
+    count: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/>',
+    type: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/>',
+    weather: '<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8M17 6h3M17 10h3"/>',
+    summer: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+    winter: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+    home: '<path d="M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-5.5h4V20"/>',
+    grid: '<path d="M8 21 11 3h2l3 18M5 8h14M6 12.5h12M9 16l6 5M15 16l-6 5"/>',
+    // end uses
+    ev: '<path d="M4 16v-3.5l2-5A2 2 0 0 1 7.9 6h8.2A2 2 0 0 1 18 7.5l2 5V16M4 16h16v2.5h-3V16M4 16v2.5h3V16M13 8l-2.5 3.5h3L11 15"/>',
+    cool: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+    heat: '<path d="M12 3c1 4 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C10 9 10.5 6 12 3z"/>',
+    wh: '<rect x="6.5" y="3" width="11" height="16" rx="3"/><path d="M9 19v2M15 19v2M12 7.5c1.5 2 2.5 3 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.5 1-2.5 2.5-4.5z"/>',
+    pool: '<path d="M3 16c1.5 1.3 3 1.3 4.5 0s3-1.3 4.5 0 3 1.3 4.5 0 3-1.3 4.5 0M3 20c1.5 1.3 3 1.3 4.5 0s3-1.3 4.5 0 3 1.3 4.5 0 3-1.3 4.5 0M8 14V6a2 2 0 0 1 4 0M16 14V6a2 2 0 0 1 4 0M8 10h8"/>',
+    solar: '<path d="M6 9h12l3 10H3zM4.5 14h15M10 9l-1 10M14 9l1 10M12 3v2.5M6.5 4.5 8 6M17.5 4.5 16 6"/>',
+  };
+  return (id) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${P[id]}</svg>`;
+})();

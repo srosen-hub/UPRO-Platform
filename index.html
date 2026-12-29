@@ -98,8 +98,6 @@ body.mlx-open{overflow:hidden}
 .recs button:hover{background:var(--soft)}
 .recs button[aria-pressed=true]{box-shadow:inset 2px 0 0 var(--accent);background:var(--accent-soft)}
 .mlx .evt{font-size:var(--fs-2);margin-top:6px}
-.cand{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:8px 10px;border:1px solid var(--line-2);border-radius:var(--r)}
-.cand span{color:var(--ink-2)}.cand b{display:inline-flex;gap:8px;align-items:center;font-weight:600}
 .sq,.tt i,.mk i{box-shadow:inset 0 0 0 1px rgba(10,15,22,.32)}
 .sq,.tt i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
 
@@ -266,6 +264,13 @@ body.mlx-open{overflow:hidden}
 .dy-x .chs{flex:none}
 .mini.big .mc{height:clamp(110px,21vh,230px)}
 .rec.all{stroke-width:1.75}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.at{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.at .ico{box-sizing:border-box;width:28px;height:28px;padding:5px;border-radius:var(--r);background:var(--accent-soft);color:var(--accent-text)}
+.at span{color:var(--ink-2)}.at b{font-family:var(--f-mono);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.end{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px 12px;border:1.5px solid var(--c);border-radius:var(--r);background:color-mix(in srgb,var(--c) 14%,#fff)}
+.end .ico{box-sizing:border-box;width:42px;height:42px;padding:8px;border-radius:var(--r);background:var(--c);color:#0a0f16}
+.end div{display:grid;min-width:0}.end span{font-size:var(--fs-3);font-weight:600;color:var(--ink-2)}.end b{font-size:1.15rem;font-weight:600;line-height:1.25;color:var(--ink)}.end em{font-style:normal;font-size:var(--fs-3);color:var(--ink-2)}
 </style></head><body>
 <div class="tip" id="tip" hidden></div>
 <script>(() => {"use strict";
@@ -332,7 +337,7 @@ const MLData = (() => {
     { id: "pool",  name: "Pool pump",         color: "#ff6d9f" },
     { id: "wh",    name: "Water heating",     color: "#ff7a00" },
     { id: "light", name: "Lighting",          color: "#efef42" },
-    { id: "other", name: "Everything else",   color: "#606f89" },
+    { id: "other", name: "Other",             color: "#606f89" },
     { id: "cool",  name: "Cooling",           color: "#009af8" },
     { id: "heat",  name: "Heating",           color: "#f83e16" },
   ];
@@ -946,6 +951,33 @@ const MLViz = (() => {
   return { maxOf, INK, GRAY, lineOf, animate, ease, reduced, RAMP, EXPORT, MISSING, VMAX, GAMMA, appRamp, shader, css, paint, pos, AnnualHeatmap, legend, Frame, stepPath, bandPath, niceMax, slice, morph, G, T, clock };
 })();
 
+/* ---------- line icons: one per attribute type and one per end use (24 x 24, stroke) ---------- */
+const MLIcons = (() => {
+  const P = {
+    // attribute types
+    energy: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+    share: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>',
+    power: '<path d="M4 17a9 9 0 1 1 16 0M12 14l4-5"/><circle cx="12" cy="14.5" r="1.4"/>',
+    time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+    length: '<path d="M7 3h10M7 21h10M8 3v3.5l4 5.5 4-5.5V3M8 21v-3.5l4-5.5 4 5.5V21"/>',
+    count: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/>',
+    type: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/>',
+    weather: '<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8M17 6h3M17 10h3"/>',
+    summer: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+    winter: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+    home: '<path d="M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-5.5h4V20"/>',
+    grid: '<path d="M8 21 11 3h2l3 18M5 8h14M6 12.5h12M9 16l6 5M15 16l-6 5"/>',
+    // end uses
+    ev: '<path d="M4 16v-3.5l2-5A2 2 0 0 1 7.9 6h8.2A2 2 0 0 1 18 7.5l2 5V16M4 16h16v2.5h-3V16M4 16v2.5h3V16M13 8l-2.5 3.5h3L11 15"/>',
+    cool: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+    heat: '<path d="M12 3c1 4 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C10 9 10.5 6 12 3z"/>',
+    wh: '<rect x="6.5" y="3" width="11" height="16" rx="3"/><path d="M9 19v2M15 19v2M12 7.5c1.5 2 2.5 3 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.5 1-2.5 2.5-4.5z"/>',
+    pool: '<path d="M3 16c1.5 1.3 3 1.3 4.5 0s3-1.3 4.5 0 3 1.3 4.5 0 3-1.3 4.5 0M3 20c1.5 1.3 3 1.3 4.5 0s3-1.3 4.5 0 3 1.3 4.5 0 3-1.3 4.5 0M8 14V6a2 2 0 0 1 4 0M16 14V6a2 2 0 0 1 4 0M8 10h8"/>',
+    solar: '<path d="M6 9h12l3 10H3zM4.5 14h15M10 9l-1 10M14 9l1 10M12 3v2.5M6.5 4.5 8 6M17.5 4.5 16 6"/>',
+  };
+  return (id) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${P[id]}</svg>`;
+})();
+
 /* ---------- Load Disaggregation · page, state and the five stages ---------- */
 const MLExplorer = (() => {
   const { PER, DAYS, N } = MLData, S = MLStats, V = MLViz, G = V.G, T = V.T, KW = S.KW;
@@ -954,12 +986,13 @@ const MLExplorer = (() => {
     { nav: "Daily signal", h: "One day of meter data", p: () => "This is the home's total use through the day. The meter does not say which appliances were on." },
     { nav: "Features", h: "Patterns in the signal", p: () => "Appliances leave patterns in the meter total. Pick one to see the clues in it and where else it shows up." },
     { nav: "Disaggregation", h: "The same day, split by appliance", p: () => "Each color is one appliance. Together they add up to the meter total. Click one to see it alone." },
-    { nav: "Appliance intelligence", h: "One appliance over the year", p: () => "" },
+    { nav: "Attributes", h: "One appliance over the year", p: () => "" },
   ];
   const st = { premise: MLData.PREMISES[0].id, day: null, stage: 0, ev: null, hidden: new Set(), iso: null, app: null, mode: "single", temp: false };
   let root = null, stop = null, ctx = {};
   const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
+  const att = (icon, a, b) => `<div class="at">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
   const f1 = (v) => v.toFixed(1), n0 = (v) => Math.round(v).toLocaleString("en-US"), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
   const dateY = (d) => `${S.dLong(d)} 2025`, dm = (d) => S.dLong(d).split(" ").slice(1).join(" ");
 
@@ -1158,7 +1191,7 @@ const MLExplorer = (() => {
         [`Lasts ${S.dur(cur.len)}`, `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often];
     const P = MLData.app(cur.app);
     sb.innerHTML = `<div class="grp">Clues in this pattern</div><div class="clu">${clues.map(([t, d], i) => `<button type="button" data-k="${i + 1}" aria-pressed="false"><i class="bdg">${i + 1}</i><span><b>${t}</b><em>${d}</em></span></button>`).join("")}</div>
-      ${sm.list.length ? '<div class="mini big"></div>' : ""}<div class="cand"><span>Looks like</span><b><i class="sq" style="background:${P.color}"></i>${P.name}</b></div>`;
+      ${sm.list.length ? '<div class="mini big"></div>' : ""}<div class="end" style="--c:${P.color}">${MLIcons(cur.app)}<div><span>Likely end use</span><b>${P.name}</b><em>Based on the clues above</em></div></div>`;
     if (sm.list.length) lineup($(".mini", sb), d0, cur, sm.list);
     let on = null; const focus = (id) => { for (const z in A) A[z].classList.toggle("mute", id != null && +z !== +id); };
     sb.querySelectorAll("[data-k]").forEach(z => { const id = z.dataset.k;
@@ -1241,44 +1274,44 @@ const MLExplorer = (() => {
     const mk = (h, id) => { const z = V.AnnualHeatmap(h, { shade: V.shader(d0, id), sel: st.day, k: k(), label: `Annual heatmap, ${id === "net" ? "meter total" : A.name}`, onHover: (i, e) => { hs.forEach(o => o !== z && o.hover(i)); heatTip(d0, i, e, tipX); }, onSelect: (d) => { st.day = d; st.ev = null; hs.forEach(o => o.select(d)); q$("#mx-date").textContent = dateY(d); } }); hs.push(z); return z; };
     if (both) mk(hosts[0], "net"); const H = mk(hosts[both ? 1 : 0], a); ctx.heat = hs[0];
 
-    const e = S.kwh(ap, 0, DAYS), tot = S.kwh(d0.gross, 0, DAYS), used = row("Used in the year", n0(e) + " kWh"), share = row("Share of the home's use", Math.round(e / tot * 100) + "%"), perDay = (x, y) => S.kwh(ap, x, y) / (y - x), jja = perDay(151, 243), win = (S.kwh(ap, 0, 59) + S.kwh(ap, 334, DAYS)) / 90;
+    const e = S.kwh(ap, 0, DAYS), tot = S.kwh(d0.gross, 0, DAYS), used = att("energy", "Used in the year", n0(e) + " kWh"), share = att("share", "Share of the home's use", Math.round(e / tot * 100) + "%"), perDay = (x, y) => S.kwh(ap, x, y) / (y - x), jja = perDay(151, 243), win = (S.kwh(ap, 0, 59) + S.kwh(ap, 334, DAYS)) / 90;
     let p = "", html = "", mini = (h) => prof(h, [["Use by hour of day", S.profile24(d0, a), A.color]]);
     if (a === "ev") {
       const E = S.evAttr(d0), c = E.changed;
       if (E.first > 1) H.mark(E.first, `First charge at home, ${dm(E.first)}`); if (c) H.mark(c.d, `Charging time changes, ${dm(c.d)}`);
       p = `Each line is a charging session.${E.first > 1 ? ` The first one is on ${dm(E.first)}.` : ""}${c ? ` From ${dm(c.d)}, it usually runs ${E.win} instead of ${E.winBefore}.` : ""}`;
-      html = used + row("Charging sessions", E.S.length) + row("Average session", S.dur(E.dur)) + row("Charging power", f1(E.kw) + " kW") + row("Usual time", E.win);
+      html = used + att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("count", "Charging sessions", `${E.S.length}, about ${n0(E.freq)} a week`) + att("length", "Average session", S.dur(E.dur)) + att("power", "Charging power", f1(E.kw) + " kW") + att("time", "Usual time", E.win);
       if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
     } else if (a === "cool" || a === "heat") {
       const Z = S.hvacAttr(d0), M = Z[a], c = a === "cool" && Z.cmp && Z.cmp.pct >= 0.1 ? Z.cmp : null, warm = a === "cool";
       p = `${warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside."}${c ? ` From late July it used ${Math.round(c.pct * 100)}% more than on earlier days with similar weather, which can mean the unit needs service.` : ""}`;
-      html = used + share + (M ? row("Power when running", f1(M.kw) + " kW") + row("Hours per day in season", f1(M.hours)) + row(`Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
+      html = used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + att("length", "Hours per day in season", f1(M.hours)) + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
       mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
       const W = S.whAttr(d0);
       p = "The tank reheats in short bursts, mostly in the morning and evening.";
-      html = used + share + row("Power when heating", f1(W.kw) + " kW") + row("Usual morning start", S.hhmm(W.am)) + row("Usual evening start", S.hhmm(W.pm));
+      html = used + share + att("power", "Power when heating", f1(W.kw) + " kW") + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm));
     } else if (a === "pool") {
       const O = S.poolAttr(d0), closed = S.kwh(ap, 0, 59) < 1;
       p = closed ? "The pump runs on a daily schedule while the pool is open and is off in winter." : "The pump runs on a daily schedule, with longer hours in summer.";
-      html = used + share + row("Power when running", f1(O.kw) + " kW") + row("Usual start", S.hhmm(O.start)) + row("Hours per day in summer", f1(O.summer));
+      html = used + share + att("power", "Power when running", f1(O.kw) + " kW") + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer));
     } else if (a === "solar") {
       const O = S.solarAttr(d0);
       p = "The panels generate during daylight. What the home does not use goes back to the grid.";
-      html = row("Generated in the year", n0(O.kwh) + " kWh") + row("Used in the home", `${n0(O.self)} kWh`) + row("Sent to the grid", `${n0(O.exp)} kWh`) + row("Highest output", f1(O.peak) + " kW");
+      html = att("energy", "Generated in the year", n0(O.kwh) + " kWh") + att("home", "Used in the home", `${n0(O.self)} kWh`) + att("grid", "Sent to the grid", `${n0(O.exp)} kWh`) + att("power", "Highest output", f1(O.peak) + " kW");
       mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), A.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
     } else if (a === "ao") {
       p = "This is power the home uses all the time, such as routers, clocks and devices on standby.";
-      html = used + share + row("Average power", Math.round(e / DAYS / 24 * 1000) + " W"); mini = null;
+      html = used + share + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W"); mini = null;
     } else if (a === "ref") {
       p = "The refrigerator cycles on and off all day, every day.";
-      html = used + share + row("Average power", Math.round(e / DAYS / 24 * 1000) + " W") + row("Per day in summer", jja.toFixed(2) + " kWh") + row("Per day in winter", win.toFixed(2) + " kWh");
+      html = used + share + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W") + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
     } else if (a === "light") {
       p = "Lights are on in the morning and evening, and for longer in winter.";
-      html = used + share + row("Per day in summer", jja.toFixed(2) + " kWh") + row("Per day in winter", win.toFixed(2) + " kWh");
+      html = used + share + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
     }
-    q$(".side-h h2").textContent = `${A.name} over the year`; q$(".side-h p").textContent = p;
-    sb.innerHTML = `${html}${mini ? '<div class="mini"></div>' : ""}`; if (mini) mini($(".mini", sb));
+    q$(".side-h h2").textContent = `${A.name} attributes`; q$(".side-h p").textContent = p;
+    sb.innerHTML = `<div class="ats">${html}</div>${mini ? '<div class="mini"></div>' : ""}`; if (mini) mini($(".mini", sb));
   }
   const miniKey = (h, l) => h.insertAdjacentHTML("beforeend", `<div class="mk">${l.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div><div class="mc"></div>`);
   function prof(h, series) {
