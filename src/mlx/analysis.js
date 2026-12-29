@@ -152,23 +152,15 @@ const MLStats = (() => {
       if (D.solar) {
         add("Clear day, high solar generation", d => kwh(D.solar, d) - E("cool", d) * 0.5 + (events(D, d).some(e => e.app === "wh") ? 1 : 0), d => d > 80 && d < 150, true);
         add("Low solar generation", d => -kwh(D.solar, d));
-        add("Solar generation with passing clouds", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
+        if (!P.ev) add("Solar generation with passing clouds", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
       }
-      if (P.pool) add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
+      if (P.pool && !P.ev) add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
       add("Highest HVAC usage", hvac, () => true, !P.ev && !D.solar);
-      if (P.pool) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
-      if (P.hp) { add("Highest cooling usage", d => E("cool", d)); add("Little heating or cooling", d => -hvac(d) - E("other", d) * 0.1, home); }
+      if (P.pool && !P.ev) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
       add("Customer away from home", d => -kwh(D.gross, d), d => D.occ[d].away && D.occ[d - 1].away);
       return out;
     });
   }
 
-  /* illustrative tariff used by the rate, bill and CX examples */
-  const RATE = { off: 0.13, on: 0.36, exp: 0.06, label: "Illustrative time-of-use rate: $0.36/kWh weekdays 4 to 9 PM, $0.13/kWh otherwise, $0.06/kWh export credit" };
-  const price = (i) => onPeak(i) ? RATE.on : RATE.off;
-  const cost = (D, id, d0, d1) => { const a = at(D, id); let c = 0; for (let i = d0 * PER; i < d1 * PER; i++) c += (a[i] < 0 ? a[i] * RATE.exp : a[i] * price(i)) / 1000; return c; };
-  /* mean kW by interval of day */
-  const meanDay = (a, d0, d1, f = () => true) => { const s = new Float64Array(PER); let n = 0; for (let d = d0; d < d1; d++) { if (!f(d)) continue; n++; for (let q = 0; q < PER; q++) s[q] += a[d * PER + q] * KW; } return s.map(v => n ? v / n : 0); };
-
-  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, RATE, price, cost, meanDay, onPeak, dailyT, sessions };
+  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
 })();

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Load Disaggregation · UtilityAI Pro</title>
-<meta name="description" content="From a year of smart meter data to appliance-level usage, shown with synthetic demonstration data.">
+<title>Load Disaggregation</title>
+<meta name="description" content="From a year of smart meter data to appliance-level usage.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
@@ -27,30 +27,13 @@ h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;margin:0;font-weight:
 h3,h4{font-size:var(--fs-2);line-height:1.35;font-weight:600}
 p{margin:0}
 .muted{color:var(--muted)}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:var(--r);border:1px solid var(--line-2);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer;font-size:var(--fs-3)}
-.btn:hover{border-color:var(--ink)}
-.btn.sm{padding:4px 10px}
 .tip{position:fixed;z-index:1000;pointer-events:none;background:var(--ink);color:#fff;font-size:var(--fs-3);padding:8px 10px;border-radius:4px;max-width:260px;line-height:1.4}
-.json-x{grid-column:1/-1;border:1px solid var(--line-2);border-radius:4px;background:#fff}
-.json-x summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;font-weight:600;font-size:13.5px}
-.json-x summary::-webkit-details-marker{display:none}
-.json-x summary .muted{font-weight:400;font-size:12px}
-.json-x .chev{font-family:var(--f-mono);color:var(--accent);transition:transform .2s}
-.json-x[open] .chev{transform:rotate(45deg)}
-.json-body{border-top:1px solid var(--line-2)}
-.json-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--surface-2)}
-.json-tabs{display:flex;gap:4px}
-.json-tabs button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line-2);border-radius:3px;background:#fff;cursor:pointer}
-.json-tabs button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.json-copy{margin-left:auto}
-.json-x pre{margin:0;max-height:360px;overflow:auto;padding:12px 14px;background:#0a0f16;color:#d7dee6;font-family:var(--f-mono);font-size:12px;line-height:1.55;border-radius:0 0 4px 4px}
-.json-x .jk{color:#7fcfff}.json-x .js{color:#a6e3a1}.json-x .jn{color:#f9c97c}.json-x .jl{color:#f5a3c7}
 
 /* ---------- ML Intelligence Explorer ----------
    Full workspace on the portal's light surface. Same type, radius and accent as the portal. */
 body.mlx-open{overflow:hidden}
 .mlx{--bg:#fff;--panel:#fff;--soft:#f2f4f6;--line:#e3e6ea;--line-2:#cfd4da;--ink:#0a0f16;--ink-2:#3d4652;--muted:#5f6975;--accent:#29abe2;--fs-2:.9375rem;--fs-3:.75rem;--fs-n:.8125rem;--fs-h:1.625rem;
-  position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;font-size:var(--fs-n);line-height:1.45;color-scheme:light;overflow:hidden}
+  position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr) auto;font-size:var(--fs-n);line-height:1.45;color-scheme:light;overflow:hidden}
 .mlx[hidden]{display:none}
 .mlx.present{grid-template-rows:auto minmax(0,1fr) auto;--fs-2:1.0625rem;--fs-3:.84rem;--fs-n:.94rem;--fs-h:1.95rem}
 .mlx *{scrollbar-color:#b7bec7 transparent}
@@ -83,7 +66,7 @@ body.mlx-open{overflow:hidden}
 .pop-m button[aria-current]{background:var(--soft);color:var(--ink)}
 .pop-m.wide{width:370px}
 
-.mx-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:10px 24px 0}
+.mx-steps{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-left:20px}
 .mx-steps button{border:0;border-top:2px solid var(--line-2);background:none;color:var(--muted);text-align:left;padding:7px 0 6px;font-size:var(--fs-n);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mx-steps button.done{border-top-color:#94d5f0}
 .mx-steps button:hover{color:var(--ink)}
@@ -117,8 +100,8 @@ body.mlx-open{overflow:hidden}
 .mlx .evt{font-size:var(--fs-2);margin-top:6px}
 .cand{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:8px 10px;border:1px solid var(--line-2);border-radius:var(--r)}
 .cand span{color:var(--ink-2)}.cand b{display:inline-flex;gap:8px;align-items:center;font-weight:600}
-.cand i,.tg i,.ct th i,.tt i,.mk i{box-shadow:inset 0 0 0 1px rgba(10,15,22,.32)}
-.cand i,.tg i,.ct th i,.tt i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
+.sq,.tt i,.mk i{box-shadow:inset 0 0 0 1px rgba(10,15,22,.32)}
+.sq,.tt i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
 
 /* charts */
 .hm-host{position:relative;width:100%;height:100%;min-height:0;min-width:0}
@@ -143,7 +126,7 @@ body.mlx-open{overflow:hidden}
 .ch{display:block;background:var(--panel)}
 .ch .gr{stroke:#e9ecef}.ch .ax{stroke:#8b95a1}.ch .mid{stroke:#8b95a1}
 .agg{fill:none;stroke:#0a0f16;stroke-width:1.6;stroke-linejoin:round}
-.agg-f{fill:#29abe2;opacity:.22}.exp-f{fill:#1fb795;opacity:.28}
+.agg-f{fill:#ffb020;opacity:.26}.exp-f{fill:#3f8fe6;opacity:.32}
 .agg-f,.exp-f{transition:none}
 .gross{fill:none;stroke:#5f6975;stroke-width:1;opacity:.8}
 .rest-f{fill:#6b7480;opacity:.16}
@@ -182,7 +165,7 @@ body.mlx-open{overflow:hidden}
 .hms.two > div{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .mlx .note + .r{margin-top:8px}
 .dy{height:100%;display:grid;grid-template-columns:clamp(132px,15%,190px) minmax(0,1fr);gap:20px}
-.dy-r{display:grid;grid-template-rows:auto minmax(0,1fr) auto clamp(84px,20%,140px);min-height:0;min-width:0}
+.dy-r{display:grid;grid-template-rows:auto minmax(0,1fr) auto clamp(108px,23%,170px);min-height:0;min-width:0}
 .dy-r.solo{grid-template-rows:auto minmax(0,1fr)}
 .dy-c,.dy-s,.cm-c,.en-v,.mc{position:relative;min-height:0;min-width:0}
 .dy-s{background:var(--panel)}
@@ -266,13 +249,17 @@ body.mlx-open{overflow:hidden}
   .en-l{grid-template-columns:repeat(2,minmax(0,1fr))}.en-w{display:none}}
 @media (max-width:620px){.dy{grid-template-columns:minmax(0,1fr)}.dy-nav{display:none}.mx-syn{border:0;padding-left:0}.cx{grid-template-columns:1fr;overflow:auto}.cx-a{display:none}}
 @media (prefers-reduced-motion:reduce){.mlx *{transition:none!important;animation:none!important}}
+.recs .sq,.r .sq{margin-right:8px}.recs span{text-align:right}
+.chs{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.chs button{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--line-2);border-radius:var(--r);background:#fff;color:var(--ink-2);padding:5px 10px;font-size:var(--fs-n);font-weight:500;white-space:nowrap}
+.chs button:hover{background:var(--soft)}.chs button[aria-pressed=true]{background:var(--accent-soft);border-color:#94d5f0;color:var(--accent-text)}
 </style></head><body>
 <div class="tip" id="tip" hidden></div>
 <script>(() => {"use strict";
 // Bidgely logo (from the official Bidgely Logo.png in Drive), laid out horizontally for the nav.
 const BIDGELY_LOGO = "data:image/png;base64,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";
 
-/* ---------- page shell: helpers and model specification the explorer needs ---------- */
+/* ---------- helpers and the tooltip ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, html) => {
   const n = document.createElement(tag);
@@ -308,51 +295,6 @@ function hoverable(node, html) {
   node.addEventListener("mouseleave", hideTip);
 }
 
-function jsonBlock(samples) {
-  const d = el("details", { class: "json-x" });
-  const tabs = samples.length > 1 ? `<span class="json-tabs">${samples.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${esc(s.label)}</button>`).join("")}</span>` : "";
-  d.innerHTML = `<summary><span class="chev" aria-hidden="true">+</span>Sample output JSON<span class="muted"> · ${esc(samples[0].note || "illustrative values")}</span></summary>
-    <div class="json-body"><div class="json-bar">${tabs}<button type="button" class="btn sm json-copy">Copy</button></div><pre><code></code></pre></div>`;
-  let cur = 0;
-  const show = () => { d.querySelector("code").innerHTML = hlJson(JSON.stringify(samples[cur].data, null, 2)); };
-  show();
-  d.querySelectorAll(".json-tabs button").forEach(b => b.addEventListener("click", () => { cur = +b.dataset.i; d.querySelectorAll(".json-tabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); show(); }));
-  d.querySelector(".json-copy").addEventListener("click", (e) => {
-    const t = JSON.stringify(samples[cur].data, null, 2), btn = e.currentTarget;
-    const done = () => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1400); };
-    try { navigator.clipboard.writeText(t).then(done, done); } catch (_) { done(); }
-  });
-  return d;
-}
-function hlJson(s) {
-  return esc(s).replace(/(&quot;[^&]*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+\.?\d*(?:e[+-]?\d+)?)/g, (m, str, colon, lit, num) => {
-    if (str) return colon ? `<span class="jk">${str}</span>${colon}` : `<span class="js">${str}</span>`;
-    if (lit) return `<span class="jl">${lit}</span>`;
-    return `<span class="jn">${num}</span>`;
-  });
-}
-
-const ALL_INPUTS = ["Premise enrollment", "AMI usage (15, 30 or 60 min)", "Premise information (opt.)", "Bill cycle schedule (opt.)"];
-const NODES = { "m-disagg": { name: "Appliance & DER disaggregation", desc: "Detect appliance ownership and usage at AMI interval frequency for the following categories: Always On, Heating, Cooling, Water Heating, Refrigeration, Lighting, Pool pumps, EV charging, Solar Generation." } };
-const DISAGG_SPEC = {
-  caps: ["CORE categories: Always On, Space Heating, Cooling, Water Heating, Refrigeration, Lighting, Pool pumps, plus Laundry, Entertainment and Cooking monthly", "DER categories: Electric Vehicle charging, Solar Generation", "Delivered at monthly (or billing cycle) and timestamp-level granularity", "Supports 15, 30 and 60 minute AMI"],
-  inputs: [...ALL_INPUTS, "Weather data"],
-  out: "Appliance-level usage per premise, per billing cycle or per AMI interval, with appliance attributes.",
-  subs: [["RESI AMI Disaggregation, CORE", "Batch export", true], ["RESI AMI Disaggregation, DERs", "Batch export", true], ["RESI NSM Disaggregation", "Batch export", false], ["SMB AMI Disaggregation", "Batch export", false]],
-  json: [
-    { label: "Monthly", note: "record format from the model spec", data: { event_id: "78fb2f9a-6627-4e6c-8b1b-d9c5ded69e60", combined_id: "123456_78910_111213", start_date: "2023-11-30", end_date: "2023-12-30", last_updated_timestamp: 1704412832763, appliance_categories: [
-      { name: "alwaysOn", id: 8, appliance_type: "ELECTRIC", usage: 62.0 },
-      { name: "spaceHeating", id: 3, appliance_type: "ELECTRIC", usage: 165.0 },
-      { name: "electricVehicle", id: 18, appliance_type: "ELECTRIC", usage: 1092.0, attributes: { detectionConfidence: 0.94, chargerType: "L2", amplitude: 11590.0, chargingInstanceCount: 27, averageChargingDuration: 3.38 } },
-      { name: "refrigeration", id: 9, appliance_type: "ELECTRIC", usage: 45.0, attributes: { amplitude: 1235.0, multipleRef: false } },
-      { name: "total", id: 17, appliance_type: "ELECTRIC", usage: 1364.0 }] } },
-    { label: "Timestamp-level", note: "record format from the model spec", data: { event_id: "78fb2f9a-6627-4e6c-8b1b-d9c5ded69e60", combined_id: "123456_78910_111213", start_timestamp: 1701334800, end_timestamp: 1701340200, granularity: 1800, last_updated_timestamp: 1704412832763, appliance_usage: [
-      { name: "lighting", id: 71, appliance_type: "ELECTRIC", usage: [{ timestamp: 1701334800, value: 16.0 }, { timestamp: 1701336600, value: 14.0 }, { timestamp: 1701338400, value: 9.0 }, { timestamp: 1701340200, value: 3.0 }] },
-      { name: "spaceHeating", id: 3, appliance_type: "ELECTRIC", usage: [{ timestamp: 1701334800, value: 92.0 }, { timestamp: 1701336600, value: 115.0 }, { timestamp: 1701338400, value: 112.0 }, { timestamp: 1701340200, value: 118.0 }] }] } },
-  ],
-};
-
-
 /* ---------- ML Intelligence Explorer · demonstration data ----------
    Deterministic synthetic premises, one calendar year at 15-minute resolution.
    Loads are simulated in continuous time (thermostat, tank, battery and schedule behavior), then metered
@@ -367,7 +309,7 @@ const MLData = (() => {
   const doy = (m, day) => Math.round((Date.UTC(2025, m - 1, day) - T0) / 864e5);
   const isWE = (d) => { const w = date(d).getUTCDay(); return w === 0 || w === 6; };
 
-  // Stack order, bottom to top. Hue order validated for color-vision deficiency on the dark surface.
+  // Stack order, bottom to top.
   // Colors are the AWB design library values (Chart/Appliance/*), listed in AWB's stacking order.
   // AWB has no solar variable, so solar uses the Bidgely web appliance palette.
   const APPS = [
@@ -376,29 +318,31 @@ const MLData = (() => {
     { id: "ev",    name: "EV charging",       color: "#72ffb8" },
     { id: "pool",  name: "Pool pump",         color: "#ff6d9f" },
     { id: "wh",    name: "Water heating",     color: "#ff7a00" },
-    { id: "other", name: "Other consumption", color: "#606f89" },
+    { id: "light", name: "Lighting",          color: "#efef42" },
+    { id: "other", name: "Everything else",   color: "#606f89" },
     { id: "cool",  name: "Cooling",           color: "#009af8" },
-    { id: "heat",  name: "Space heating",     color: "#f83e16" },
+    { id: "heat",  name: "Heating",           color: "#f83e16" },
   ];
   const SOLAR = { id: "solar", name: "Solar generation", color: "#ffb84f" };
 
   const PREMISES = [
-    { id: "ev", code: "Premise 01", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
+    { id: "elec", code: "Premise 01", name: "All-electric home", desc: "Every appliance: heating, cooling, EV, solar, pool pump and more", seed: 2773,
+      lat: 41.5, wx: { mean: 51, amp: 23, diurnal: 15.5, front: 7 }, workday: [6.2, 7.9, 17.6, 22.6], wfh: 0.3, base: 0.2,
+      ac: { kw: 2.7, cap: 2.7, tau: 15, sp: 75 }, hp: { kw: 2.9, cap: 2.9, aux: 4.8, sp: 69 }, wh: { kw: 4.5, showers: 3 },
+      solar: { kwp: 6.2, inv: 5 }, pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
+      ev: { from: doy(3, 20), shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
+    { id: "ev", code: "Premise 02", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
       lat: 39, wx: { mean: 56, amp: 21.5, diurnal: 17, front: 6.2 }, workday: [6.4, 8.1, 17.9, 22.9], wfh: 0.16, base: 0.17,
       ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
       dryer: 2.6, vac: [[doy(3, 8), 7], [doy(8, 2), 9]] },
-    { id: "cooling", code: "Premise 02", name: "High summer cooling demand", desc: "Strong weather dependency and a scheduled pool pump", seed: 9219,
+    { id: "cooling", code: "Premise 03", name: "High summer cooling demand", desc: "Strong weather dependency and a scheduled pool pump", seed: 9219,
       lat: 32.5, wx: { mean: 69, amp: 20, diurnal: 21, front: 4.6 }, workday: [6.1, 7.7, 17.3, 22.4], wfh: 0.38, base: 0.26,
       ac: { kw: 4.7, cap: 2.95, tau: 11.5, sp: 75, degrade: [doy(7, 14), 0.24] }, gas: true, pool: { kw: 1.62 },
       dryer: 3.1, vac: [[doy(6, 18), 6], [doy(11, 25), 5]] },
-    { id: "solar", code: "Premise 03", name: "Solar household", desc: "Daytime generation, net exports and evening demand", seed: 6331,
+    { id: "solar", code: "Premise 04", name: "Solar household", desc: "Daytime generation, net exports and evening demand", seed: 6331,
       lat: 36, wx: { mean: 62, amp: 17.5, diurnal: 20, front: 5 }, workday: [6.6, 8.4, 17.6, 23.2], wfh: 0.2, base: 0.21,
       ac: { kw: 3.4, cap: 3, tau: 13, sp: 76 }, gas: true, wh: { kw: 4.4, showers: 3 }, solar: { kwp: 7.4, inv: 6 },
       dryer: 3.4, vac: [[doy(7, 9), 11]] },
-    { id: "elec", code: "Premise 04", name: "Electrified household", desc: "Heat pump, electric water heating and EV charging, overlapping", seed: 2773,
-      lat: 41.5, wx: { mean: 51, amp: 23, diurnal: 15.5, front: 7 }, workday: [6.2, 7.9, 17.6, 22.6], wfh: 0.3, base: 0.2,
-      ac: { kw: 2.7, cap: 2.7, tau: 15, sp: 75 }, hp: { kw: 2.9, cap: 2.9, aux: 4.8, sp: 69 }, wh: { kw: 4.5, showers: 3 },
-      ev: { from: -1, shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
   ];
 
   function simulate(p) {
@@ -560,6 +504,7 @@ const MLData = (() => {
       for (let d = 0; d < DAYS; d++) {
         water += (mean[d] - water) * 0.07; js = 0.7 * js + gauss() * 0.24; jl = 0.72 * jl + gauss() * 0.36;
         const warm = clamp((water - 50) / 36, 0, 1), S = [0, 9.9 - 1.9 * warm + js, Math.max(1.6, 3 + 4.9 * Math.pow(warm, 1.4) + jl)]; filt = filt > U(26, 44) ? 0 : filt + 1;
+        if (p.pool.open && (d < p.pool.open[0] || d >= p.pool.open[1])) continue;
         if (off > 0) { off--; continue; } if (r() < 0.012) off = Math.floor(U(1, 4));
         const st = S[1] * 60 + U(-6, 6), split = r() < 0.12 ? U(0.35, 0.65) : 2, rest = split < 1 ? U(45, 170) : 0, load = p.pool.kw * (1 - 0.0022 * filt + gauss() * 0.008);
         const cut = r() < 0.05 ? U(0.4, 0.8) : 1;
@@ -574,8 +519,9 @@ const MLData = (() => {
       const d = Math.floor(i / PER), h = (i % PER) / 4, a = awake(d, h), dark = sun[i] < 0.12;
       tv = 0.82 * tv + 0.18 * r();
       let o = 0;
-      if (a) o += 0.05 + tv * 0.17 + (dark ? 0.13 + 0.12 * r() : 0.02) + (h > 18 ? 0.09 : 0) + (occ[d].home && h > 9 && h < 17 && !occ[d].we ? 0.11 : 0);
-      else if (occ[d].away && dark && h > 18 && h < 22.7) o += 0.045;
+      if (a) kw.light[i] += dark ? 0.2 + 0.16 * r() : 0.02;
+      else if (occ[d].away && dark && h > 18 && h < 22.7) kw.light[i] += 0.045;
+      if (a) o += 0.05 + tv * 0.17 + (h > 18 ? 0.09 : 0) + (occ[d].home && h > 9 && h < 17 && !occ[d].we ? 0.11 : 0);
       kw.other[i] += o + Math.abs(gauss()) * 0.006;
       if (p.id !== "cooling" && temp[i] > 66 && r() < 0.24) kw.other[i] += 0.16; // dehumidifier
     }
@@ -774,25 +720,17 @@ const MLStats = (() => {
       if (D.solar) {
         add("Clear day, high solar generation", d => kwh(D.solar, d) - E("cool", d) * 0.5 + (events(D, d).some(e => e.app === "wh") ? 1 : 0), d => d > 80 && d < 150, true);
         add("Low solar generation", d => -kwh(D.solar, d));
-        add("Solar generation with passing clouds", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
+        if (!P.ev) add("Solar generation with passing clouds", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
       }
-      if (P.pool) add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
+      if (P.pool && !P.ev) add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
       add("Highest HVAC usage", hvac, () => true, !P.ev && !D.solar);
-      if (P.pool) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
-      if (P.hp) { add("Highest cooling usage", d => E("cool", d)); add("Little heating or cooling", d => -hvac(d) - E("other", d) * 0.1, home); }
+      if (P.pool && !P.ev) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
       add("Customer away from home", d => -kwh(D.gross, d), d => D.occ[d].away && D.occ[d - 1].away);
       return out;
     });
   }
 
-  /* illustrative tariff used by the rate, bill and CX examples */
-  const RATE = { off: 0.13, on: 0.36, exp: 0.06, label: "Illustrative time-of-use rate: $0.36/kWh weekdays 4 to 9 PM, $0.13/kWh otherwise, $0.06/kWh export credit" };
-  const price = (i) => onPeak(i) ? RATE.on : RATE.off;
-  const cost = (D, id, d0, d1) => { const a = at(D, id); let c = 0; for (let i = d0 * PER; i < d1 * PER; i++) c += (a[i] < 0 ? a[i] * RATE.exp : a[i] * price(i)) / 1000; return c; };
-  /* mean kW by interval of day */
-  const meanDay = (a, d0, d1, f = () => true) => { const s = new Float64Array(PER); let n = 0; for (let d = d0; d < d1; d++) { if (!f(d)) continue; n++; for (let q = 0; q < PER; q++) s[q] += a[d * PER + q] * KW; } return s.map(v => n ? v / n : 0); };
-
-  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, RATE, price, cost, meanDay, onPeak, dailyT, sessions };
+  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
 })();
 
 /* ---------- ML Intelligence Explorer · visualization components ---------- */
@@ -812,9 +750,11 @@ const MLViz = (() => {
   }
 
   /* Color transformation, documented in the specification drawer.
-     Fixed domain for every premise and view: position = (kW / 12) ^ 0.5, clamped at 12 kW. */
+     Position = (kW / top) ^ 0.5, clamped at the top: 12 kW for the meter, see TOP for appliances. */
   const VMAX = 12, GAMMA = 0.5;
-  const BASE = "#f0f2f6", RAMP = [BASE, "#fff0a8", "#ffd24a", "#ff9a2e", "#f4512c", "#c4166b", "#5b1187"], EXPORT = [BASE, "#c4f0dc", "#74dcb4", "#1fb795", "#078080", "#0b4a63"];
+  /* top of the scale for each appliance, so small loads such as lighting are visible */
+  const TOP = { ao: 1, ref: 0.6, light: 1, pool: 3, other: 4, wh: 6, cool: 6, solar: 8, heat: 10, ev: 10 }, maxOf = (id) => TOP[id] || VMAX;
+  const BASE = "#f0f2f6", RAMP = [BASE, "#fff0a8", "#ffd24a", "#ff9a2e", "#f4512c", "#c4166b", "#5b1187"], EXPORT = [BASE, "#cfe4fb", "#8dc0f5", "#3f8fe6", "#1b5cb8", "#0d2f70"];
   const MISSING = "#b4bcc8", INK = "#0a0f16", GRAY = "#6b7480";
   const hexOf = (a) => "#" + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("");
   const blend = (a, b, w) => { const x = hexRgb(a), y = hexRgb(b); return hexOf(x.map((v, i) => v + (y[i] - v) * w)); };
@@ -830,15 +770,14 @@ const MLViz = (() => {
     for (let i = 0; i < LN; i++) { const x = i / (LN - 1) * (S.length - 1), j = Math.min(S.length - 2, Math.floor(x)), f = x - j, c = S[j].map((v, q) => Math.round(v + (S[j + 1][q] - v) * f)); out[i] = 0xff000000 | c[2] << 16 | c[1] << 8 | c[0]; }
     return luts[k] = out;
   }
-  const pos = (kw) => Math.pow(clamp(Math.abs(kw) / VMAX, 0, 1), GAMMA);
+  const pos = (kw, top = VMAX) => Math.pow(clamp(Math.abs(kw) / top, 0, 1), GAMMA);
   const packed = (h) => { const c = hexRgb(h); return (0xff000000 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; };
   /* color functions: interval index -> packed RGBA */
-  const missP = packed(MISSING), ix = (kw) => (pos(kw) * (LN - 1)) | 0;
-  const shadeOne = (D, a, stops) => { const L = lut(stops), X = lut(EXPORT); return (i) => D.missing[i] ? missP : a[i] >= 0 ? L[ix(a[i] * KW)] : X[ix(a[i] * KW)]; };
+  const missP = packed(MISSING), ix = (kw, top) => (pos(kw, top) * (LN - 1)) | 0;
+  const shadeOne = (D, a, stops, top) => { const L = lut(stops), X = lut(EXPORT); return (i) => D.missing[i] ? missP : a[i] >= 0 ? L[ix(a[i] * KW, top)] : X[ix(a[i] * KW)]; };
   function shader(D, id) {
     if (id === "net" || id === "gross") return shadeOne(D, MLStats.at(D, id), RAMP);
-    if (id === "hvac") { const C = lut(appRamp(MLData.app("cool").color)), H = lut(appRamp(MLData.app("heat").color)), c = D.wh.cool, h = D.wh.heat; return (i) => D.missing[i] ? missP : c[i] >= h[i] ? C[ix(c[i] * KW)] : H[ix(h[i] * KW)]; }
-    return shadeOne(D, MLStats.at(D, id), appRamp(MLData.app(id).color));
+    return shadeOne(D, MLStats.at(D, id), appRamp(MLData.app(id).color), maxOf(id));
   }
   const css = (u) => `rgb(${u & 255},${u >> 8 & 255},${u >> 16 & 255})`;
   /* paint day rows × 96 columns straight to device pixels: no gaps, no interpolation */
@@ -910,11 +849,11 @@ const MLViz = (() => {
   }
 
   /* vertical color scale, drawn to the right of a heatmap, with ticks at their true positions.
-     items: [{ stops, title, neg }]; neg adds the net export scale below zero */
+     items: [{ stops, title, neg, max }]; neg adds the net export scale below zero */
   function legend(items) {
-    const ticks = [0, 1, 2, 4, 8, 12], grad = (a, dir) => `linear-gradient(${dir},${a.join(",")})`;
-    const seg = (a, neg) => `<span class="lg-seg${neg ? " neg" : ""}"><i style="background:${grad(a, neg ? "180deg" : "0deg")}"></i>${(neg ? [2, 8] : ticks).map(t => `<em style="top:${(neg ? pos(t) : 1 - pos(t)) * 100}%">${neg ? "−" + t : t === 12 ? "12+" : t}</em>`).join("")}</span>`;
-    return `<div class="lg">${items.map(z => `<div class="lg-b"><span class="lg-t">${z.title}</span>${seg(z.stops)}${z.neg ? seg(EXPORT, true) + '<span class="lg-t x">Export to grid</span>' : ""}</div>`).join("")}<span class="lg-m"><b style="background:${MISSING}"></b>No data</span></div>`;
+    const ticksOf = (m) => ({ 0.6: [0, 0.1, 0.3, 0.6], 1: [0, 0.1, 0.25, 0.5, 1], 3: [0, 0.5, 1, 2, 3], 4: [0, 0.5, 1, 2, 4], 6: [0, 1, 2, 4, 6], 8: [0, 1, 2, 4, 8], 10: [0, 1, 2, 4, 7, 10], 12: [0, 1, 2, 4, 8, 12] }[m]), grad = (a, dir) => `linear-gradient(${dir},${a.join(",")})`;
+    const seg = (a, neg, top = VMAX) => `<span class="lg-seg${neg ? " neg" : ""}"><i style="background:${grad(a, neg ? "180deg" : "0deg")}"></i>${(neg ? [2, 8] : ticksOf(top)).map(t => `<em style="top:${(neg ? pos(t) : 1 - pos(t, top)) * 100}%">${neg ? "−" + t : t === top ? t + "+" : t}</em>`).join("")}</span>`;
+    return `<div class="lg">${items.map(z => `<div class="lg-b"><span class="lg-t">${z.title}</span>${seg(z.stops, false, z.max)}${z.neg ? seg(EXPORT, true) + '<span class="lg-t x">Sent to the grid</span>' : ""}</div>`).join("")}<span class="lg-m"><b style="background:${MISSING}"></b>No data</span></div>`;
   }
 
   /* ---- DayChart: SVG chart on a shared 24-hour axis ---- */
@@ -948,7 +887,7 @@ const MLViz = (() => {
     cv.width = b.width * dpr; cv.height = b.height * dpr; cv.style.width = b.width + "px"; cv.style.height = b.height + "px"; stage.append(cv);
     const g = cv.getContext("2d"); g.scale(dpr, dpr); g.imageSmoothingEnabled = false;
     const L = (a, z, t) => a + (z - a) * t, seg = (t, a, z) => ease(clamp((t - a) / (z - a), 0, 1));
-    const C = cols.map(c => [c & 255, c >> 8 & 255, c >> 16 & 255]), fill = [41, 171, 226], base = y(0), n = vals.length;
+    const C = cols.map(c => [c & 255, c >> 8 & 255, c >> 16 & 255]), fill = [255, 176, 32], base = y(0), n = vals.length;
     const stop = animate(ms, (raw) => {
       const t = back ? 1 - raw : raw; g.clearRect(0, 0, b.width, b.height);
       const a = seg(t, 0.05, 0.62), R = { x: L(from.x, to.x, a), y: L(from.y, to.y, a), w: L(from.w, to.w, a), h: L(from.h, to.h, a) };
@@ -966,286 +905,79 @@ const MLViz = (() => {
     return stop;
   }
 
-  return { INK, GRAY, lineOf, animate, ease, reduced, RAMP, EXPORT, MISSING, VMAX, GAMMA, appRamp, shader, css, paint, pos, AnnualHeatmap, legend, Frame, stepPath, bandPath, niceMax, slice, morph, G, T, clock };
+  return { maxOf, INK, GRAY, lineOf, animate, ease, reduced, RAMP, EXPORT, MISSING, VMAX, GAMMA, appRamp, shader, css, paint, pos, AnnualHeatmap, legend, Frame, stepPath, bandPath, niceMax, slice, morph, G, T, clock };
 })();
 
-/* ---------- ML Intelligence Explorer · intelligence engine connections ----------
-   Six illustrative reference experiences, computed from the selected premise and appliance. */
-const MLEngines = (() => {
-  const { PER, DAYS } = MLData, S = MLStats, V = MLViz, G = V.G, T = V.T;
-  const LIST = [
-    { id: "bill", name: "Bill projection", node: "e-bp", uc: "alert", q: "How much will it add to this bill?" },
-    { id: "rate", name: "Rate engine", node: "e-rate", uc: "rates", q: "What would a different schedule cost?" },
-    { id: "cx", name: "Dynamic CX", node: "e-hi", uc: "rates", q: "What should this customer hear?" },
-    { id: "agg", name: "Meter-to-asset aggregation", node: "e-agg", uc: "nws", q: "What does the transformer see?" },
-    { id: "flex", name: "Flexible load calculation", node: "e-flex", uc: "flex", q: "How much could move?" },
-    { id: "fc", name: "Load forecasting", node: "e-fc", uc: "forecast", q: "What happens as adoption grows?" },
-  ];
-  // Assumptions, shown on screen wherever they are used
-  const SHIFT = { ev: { share: 100, to: [23, 5], label: "11 PM to 5 AM" }, hvac: { share: 30, to: [12, 16], label: "12 to 4 PM (pre-conditioning)" }, wh: { share: 70, to: [10, 15], label: "10 AM to 3 PM" }, pool: { share: 100, to: [8, 15], label: "8 AM to 3 PM" } };
-  const st = { share: null, homes: 5, win: 17, chan: "email", managed: false };
-  const usd = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v).toFixed(Math.abs(v) < 100 ? 2 : 0)}`;
-  const nameOf = (a) => a === "hvac" ? "Heating and cooling" : MLData.app(a).name, lower = (a) => a === "ev" ? "EV charging" : nameOf(a).toLowerCase();
-  const colorOf = (a, D) => a === "hvac" ? MLData.app(S.kwh(D.wh.heat, 0, DAYS) > S.kwh(D.wh.cool, 0, DAYS) ? "heat" : "cool").color : MLData.app(a).color;
-  const apps = (D) => { const p = S.present(D), out = []; if (p.includes("ev")) out.push("ev"); if (p.includes("cool") || p.includes("heat")) out.push("hvac"); if (p.includes("wh")) out.push("wh"); if (p.includes("pool")) out.push("pool"); return out; };
-
-  /* calendar month of the selected day, or the appliance's highest month if it was idle then */
-  function month(D, app, day) {
-    const a = S.at(D, app), b = (m) => [MLData.doy(m + 1, 1), m < 11 ? MLData.doy(m + 2, 1) : DAYS], own = MLData.date(day).getUTCMonth(), e = Array.from({ length: 12 }, (_, m) => S.kwh(a, ...b(m)));
-    const m = e[own] >= Math.max(20, Math.max(...e) * 0.15) ? own : e.indexOf(Math.max(...e));
-    return { m, d0: b(m)[0], d1: b(m)[1], n: b(m)[1] - b(m)[0], name: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m], moved: m !== own };
-  }
-  const slider = (id, label, min, max, val, step, out) => `<label class="sl"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output>${out}</output></label>`;
-  const row = (k, v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
-  const band = (F, h0, h1, label, cls = "band") => { G("rect", { x: F.x(h0 * 4), y: F.M.t, width: F.x(h1 * 4) - F.x(h0 * 4), height: F.h, class: cls }, F.grid); T(F.over, F.x(h0 * 4) + 7, F.M.t + 15, label, "halo dimt"); };
-  const line = (F, v, color, extra = {}) => G("path", { d: V.stepPath(v, F.x, F.y), fill: "none", stroke: V.lineOf(color), "stroke-width": 2, ...extra }, F.body);
-  const area = (F, lo, hi, color, op) => G("path", { d: V.bandPath(lo, hi, F.x, F.y), fill: color, opacity: op }, F.body);
-
-  function draw(id, ctx) {
-    const { D, app, day, k, chart, side, ctl, title } = ctx, a = S.at(D, app), A = nameOf(app), col = colorOf(app, D), M = month(D, app, day), wk = (d) => !MLData.isWE(d) && !D.occ[d].away;
-    const again = () => draw(id, ctx), input = (sel, fn) => { const n = $(sel, ctl); if (n) n.addEventListener("input", () => { fn(n); update(); }); };
-    let update = () => {};
-    ctl.innerHTML = "";
-    const moved = M.moved ? ` ${A} was largely idle in the selected month, so ${M.name} is shown.` : "";
-
-    if (id === "bill") {
-      title.innerHTML = `Projected bill, ${M.name} 2025 <span>cycle day 15 of ${M.n}</span>`;
-      const tot = [0], ap = [0], asOf = 15;
-      for (let d = 0; d < M.n; d++) {
-        const src = d < asOf ? null : [...Array(asOf).keys()].filter(x => MLData.isWE(M.d0 + x) === MLData.isWE(M.d0 + d));
-        const c = (s) => src ? S.avg(src.map(x => S.cost(D, s, M.d0 + x, M.d0 + x + 1))) : S.cost(D, s, M.d0 + d, M.d0 + d + 1);
-        tot.push(tot[d] + c("net")); ap.push(ap[d] + c(app));
-      }
-      const lo = Math.min(0, ...tot), hi = Math.max(...tot, ...ap), tick = [2, 5, 10, 20, 25, 50, 100].find(t => (hi - lo) / t <= 7) || 200;
-      const F = V.Frame(chart, { y0: Math.floor(lo / tick) * tick, y1: Math.ceil(hi * 1.12 / tick) * tick, n: M.n, tick, hours: false, k, t: 22, fy: v => "$" + v, m: { r: 190 * k }, label: "Cumulative cost and projection" });
-      for (let d = 0; d <= M.n; d += 5) T(F.grid, F.x(d), F.M.t + F.h + 17 * k, d ? `Day ${d}` : MON[M.m] + " 1", "", d ? "middle" : "start");
-      G("rect", { x: F.x(asOf), y: F.M.t, width: F.x(M.n) - F.x(asOf), height: F.h, class: "band" }, F.grid); T(F.over, F.x(asOf) + 7, F.M.t + 15, "Projected", "halo dimt");
-      const P = (v, a0, b0) => v.slice(a0, b0 + 1).map((y, i) => `${i ? "L" : "M"}${F.x(a0 + i).toFixed(1)},${F.y(y).toFixed(1)}`).join("");
-      [[tot, V.INK, "Projected bill"], [ap, col, `From ${lower(app)}`]].forEach(([v, c, n]) => {
-        G("path", { d: `${P(v, 0, M.n)}L${F.x(M.n)},${F.y(0)}L${F.x(0)},${F.y(0)}Z`, fill: c, opacity: c === col ? 0.55 : 0.05 }, F.body);
-        G("path", { d: P(v, 0, asOf), fill: "none", stroke: V.lineOf(c), "stroke-width": 2 }, F.body); G("path", { d: P(v, asOf, M.n), fill: "none", stroke: V.lineOf(c), "stroke-width": 2, "stroke-dasharray": "5 4" }, F.body);
-        G("circle", { cx: F.x(M.n), cy: F.y(v[M.n]), r: 4, fill: V.lineOf(c) }, F.body);
-      });
-      const yT = F.y(tot[M.n]), yA = F.y(ap[M.n]), sep = Math.abs(yT - yA) < 44 ? 24 : 0, up = yT <= yA ? -1 : 1;
-      [[tot, "Projected bill", yT + up * sep], [ap, `From ${lower(app)}`, yA - up * sep]].forEach(([v, n, y]) => { T(F.over, F.x(M.n) + 12, y - 2, usd(v[M.n]), "strong"); T(F.over, F.x(M.n) + 12, y + 14 * k, n, "dimt"); });
-      F.hover((q) => ({ html: `<b>${MON[M.m]} ${q + 1}</b><div>Bill to date ${usd(tot[q + 1])}</div><div>${A} ${usd(ap[q + 1])}</div>${q >= asOf ? "<div>Projected</div>" : ""}` }));
-      side.innerHTML = `<div class="grp">Bill projection</div>${row("Cost through day 15", usd(tot[15]))}${row("Projected bill", usd(tot[M.n]))}${row(`Projected ${lower(app)}`, usd(ap[M.n]))}${tot[M.n] > ap[M.n] ? row("Share of projected bill", Math.round(ap[M.n] / tot[M.n] * 100) + "%") : ""}<p class="note">Remaining days use the average cost of matching weekdays or weekend days so far. Energy charges only.${D.solar ? " The bill is net of solar. Appliance cost is shown before solar, so it can exceed the bill." : ""}${moved}</p>`;
-    }
-
-    if (id === "rate") {
-      const X = SHIFT[app]; if (st.share == null || st.shareApp !== app) { st.share = X.share; st.shareApp = app; }
-      title.innerHTML = `${A}, average weekday <span>${M.name} 2025</span>`;
-      ctl.innerHTML = slider("sl-share", "On-peak use moved to " + X.label, 0, 100, st.share, 5, "");
-      const base = S.meanDay(a, M.d0, M.d1, wk);
-      let pkE = 0, all = 0; for (let i = M.d0 * PER; i < M.d1 * PER; i++) { all += a[i]; if (S.onPeak(i)) pkE += a[i]; } pkE /= 1000; all /= 1000;
-      const slots = [...Array(PER).keys()].filter(q => X.to[0] > X.to[1] ? q / 4 >= X.to[0] || q / 4 < X.to[1] : q / 4 >= X.to[0] && q / 4 < X.to[1]);
-      const alt = (s) => { const v = [...base]; let m = 0; for (let q = 64; q < 84; q++) { m += base[q] * s; v[q] -= base[q] * s; } slots.forEach(q => v[q] += m / slots.length); return v; };
-      const y1 = V.niceMax(Math.max(...base, ...alt(1)));
-      const F = V.Frame(chart, { y1, k, t: 22, unit: "kW", label: "Average weekday profile, current and alternative" });
-      band(F, 16, 21, `On-peak $${S.RATE.on.toFixed(2)}/kWh`);
-      area(F, base.map(() => 0), base, V.GRAY, 0.12); line(F, base, V.GRAY, { "stroke-width": 1.5 });
-      const p1 = area(F, base.map(() => 0), base, col, 0.3), p2 = line(F, base, col), lg = G("g", {}, F.over);
-      const cur = S.cost(D, app, M.d0, M.d1), zero = base.map(() => 0); let v = base;
-      F.hover(q => ({ html: `<b>${S.hhmm(q)}</b><div>Current ${base[q].toFixed(2)} kW</div><div>Alternative ${v[q].toFixed(2)} kW</div>` }));
-      update = () => {
-        const s = st.share / 100, save = pkE * s * (S.RATE.on - S.RATE.off); v = alt(s);
-        p1.setAttribute("d", V.bandPath(zero, v, F.x, F.y)); p2.setAttribute("d", V.stepPath(v, F.x, F.y)); $("output", ctl).textContent = st.share + "%";
-        side.innerHTML = `<div class="grp">Monthly cost of ${lower(app)}</div><div class="r"><span><i class="ln" style="background:${V.GRAY}"></i>Current schedule</span><b>${usd(cur)}</b></div><div class="r"><span><i class="ln" style="background:${col}"></i>Alternative schedule</span><b>${usd(cur - save)}</b></div>${row("Difference", usd(-save))}<div class="grp">Basis</div>${row("Energy in the month", Math.round(all) + " kWh")}${row("Used on-peak", Math.round(pkE / all * 100) + "%")}<p class="note">${S.RATE.label}. Total energy is unchanged; only timing moves.${moved}</p>`;
-      };
-      input("#sl-share", n => st.share = +n.value); update();
-    }
-
-    if (id === "cx") {
-      title.innerHTML = `Personalized communication <span>${M.name} 2025</span>`;
-      ctl.innerHTML = `<div class="tg" role="group" aria-label="Channel">${[["email", "Email"], ["app", "App notification"], ["csr", "Agent guidance"]].map(([c, n]) => `<button type="button" data-c="${c}" aria-pressed="${st.chan === c}">${n}</button>`).join("")}</div>`;
-      ctl.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { st.chan = b.dataset.c; again(); }));
-      let pk = 0, e = 0; for (let i = M.d0 * PER; i < M.d1 * PER; i++) { e += a[i]; if (S.onPeak(i)) pk += a[i]; } pk /= 1000; e /= 1000;
-      const sh = Math.round(pk / e * 100), c = S.cost(D, app, M.d0, M.d1), save = pk * SHIFT[app].share / 100 * (S.RATE.on - S.RATE.off), F = (x) => `<mark>${x}</mark>`;
-      const good = sh < 15, act = { ev: "Setting your car or charger to start after 11 PM", hvac: "Pre-cooling or pre-heating before 4 PM on weekdays", wh: "Running your water heater between 10 AM and 3 PM", pool: "Scheduling your pool pump to finish before 4 PM" }[app];
-      const who = { ev: "Your EV charging", hvac: "Your heating and cooling", wh: "Your water heater", pool: "Your pool pump" }[app];
-      const l1 = good ? `${who} is mostly off-peak. Only ${F(sh + "%")} of it fell in the 4 to 9 PM window.` : `${F(sh + "%")} of ${who.replace("Your", "your")} use fell between 4 and 9 PM on weekdays, when electricity costs more.`;
-      const l2 = good ? `That timing is already keeping your costs down. No change is needed.` : `${act} could lower your bill by about ${F(usd(save))} a month.`;
-      const body = st.chan === "email" ? `<div class="em"><div class="em-h"><span>Your Utility</span><em>Monthly energy summary</em></div><h4>${good ? `${who} is well timed` : `${who} cost ${F(usd(c))} in ${M.name}`}</h4><p>${l1}</p><p>${l2}</p><div class="em-b"></div><span class="em-c">${good ? "See your usage" : "See how to change it"}</span></div>`
-        : st.chan === "app" ? `<div class="ph"><div class="nt"><span>Your Utility · now</span><b>${good ? "Nice timing" : "A lower-cost time to run it"}</b><p>${l1}</p><p>${l2}</p></div></div>`
-          : `<div class="em"><div class="em-h"><span>Agent desktop</span><em>Suggested talking points</em></div><h4>What changed on this bill</h4><p>${who} used ${F(Math.round(e) + " kWh")} in ${M.name}, about ${F(usd(c))}.</p><p>${l1}</p><p>${good ? "No rate or schedule recommendation applies." : `Offer: ${act.charAt(0).toLowerCase() + act.slice(1)}. Estimated effect ${F(usd(save))} a month.`}</p></div>`;
-      chart.innerHTML = `<div class="cx"><div class="cx-l"><div class="grp">Detected behavior</div>${[["Appliance", A], ["Energy in month", Math.round(e) + " kWh"], ["On-peak share", sh + "%"], ["Estimated cost", usd(c)], ["Opportunity", good ? "None identified" : usd(save) + " / month"]].map(([x, y]) => `<div class="r"><span>${x}</span><b>${y}</b></div>`).join("")}</div><div class="cx-a" aria-hidden="true"></div><div class="cx-r">${body}</div></div>`;
-      const eb = $(".em-b", chart); if (eb) { const f = S.meanDay(a, M.d0, M.d1), h = Array.from({ length: 24 }, (_, i) => S.avg(f.slice(i * 4, i * 4 + 4))), mx = Math.max(...h); eb.innerHTML = h.map((v, i) => `<i style="height:${Math.max(2, v / mx * 100)}%;background:${i >= 16 && i < 21 ? "#c9671f" : "#29abe2"}"></i>`).join("") + `<u><span>12 AM</span><span>On-peak 4 to 9 PM</span><span>12 AM</span></u>`; }
-      side.innerHTML = `<div class="grp">Message inputs</div><p class="note">Underlined values are filled from this premise's appliance estimates. The same record can feed email, app, web, IVR or an agent desktop.</p>${row("Behavior detected", good ? "Mostly off-peak use" : "On-peak use")}${row("Recommended action", good ? "None" : "Shift timing")}<p class="note">Message copy is illustrative.${moved}</p>`;
-    }
-
-    if (id === "agg") {
-      const H = 12, RATING = 50, src = MLData.PREMISES.map(p => MLData.get(p.id)), has = src.filter(d => apps(d).includes(app));
-      st.homes = Math.min(st.homes, H);
-      title.innerHTML = `Transformer load, 12 homes <span>${S.dLong(day)} and similar days</span>`;
-      ctl.innerHTML = slider("sl-homes", `Homes with ${lower(app)}`, 0, H, st.homes, 1, "");
-      const base = new Array(PER).fill(0), units = [];
-      for (let j = 0; j < H; j++) {
-        const P = src[j % 4], d = clamp(day + 7 * ((j % 3) - 1), 0, DAYS - 1), g = V.slice(P.gross, d), x = apps(P).includes(app) ? V.slice(S.at(P, app), d) : null; g.forEach((v, q) => base[q] += v - (x ? x[q] : 0));
-        const Q = has[j % has.length], b = S.at(Q, app), use = []; for (let r = 0; r < DAYS && use.length < 14; r++) [day - r, day + r].forEach(c => { if (c >= 0 && c < DAYS && S.kwh(b, c) > (app === "ev" ? 8 : 0.5)) use.push(c); });
-        units.push(V.slice(b, use[(j * 5) % Math.max(1, use.length)] ?? day));
-      }
-      const sum = (n) => { const v = [...base]; for (let j = 0; j < n; j++) units[j].forEach((x, q) => v[q] += x); return v; };
-      const F = V.Frame(chart, { y1: V.niceMax(1) && Math.ceil(Math.max(RATING * 1.1, Math.max(...sum(H)) * 1.05) / 10) * 10, tick: 10, k, t: 22, unit: "kW", label: "Transformer load" });
-      const zero = base.map(() => 0); area(F, zero, base, V.GRAY, 0.24); const p = area(F, base, base, col, 0.8), l = line(F, base, V.INK, { "stroke-width": 1.5 });
-      G("line", { x1: F.M.l, x2: F.M.l + F.w, y1: F.y(RATING), y2: F.y(RATING), class: "lim" }, F.over); T(F.over, F.M.l + 8, F.y(RATING) - 7, "Nameplate rating 50 kVA (illustrative, unity power factor)", "halo");
-      let v = base; F.hover(q => ({ v: v[q], html: `<b>${S.hhmm(q)}</b><div>Transformer ${v[q].toFixed(1)} kW</div><div>${A} ${(v[q] - base[q]).toFixed(1)} kW</div>` }));
-      update = () => {
-        v = sum(st.homes); p.setAttribute("d", V.bandPath(base, v, F.x, F.y)); l.setAttribute("d", V.stepPath(v, F.x, F.y)); $("output", ctl).textContent = `${st.homes} of ${H}`;
-        const pk = Math.max(...v), at = v.indexOf(pk), over = v.filter(x => x > RATING).length;
-        side.innerHTML = `<div class="grp">Transformer</div><div class="r"><span><i class="ln" style="background:${col}"></i>${A} at peak</span><b>${(v[at] - base[at]).toFixed(1)} kW</b></div>${row("Peak load", pk.toFixed(1) + " kW")}${row("Peak time", S.hhmm(at))}${row("Peak vs. rating", Math.round(pk / RATING * 100) + "%")}${row("Time above rating", over ? S.dur(over) : "None")}<p class="note">Homes are drawn from the four demonstration premises on similar days. Every home counted here uses the appliance on the day shown.</p>`;
-      };
-      input("#sl-homes", n => st.homes = +n.value); update();
-    }
-
-    if (id === "flex") {
-      const X = SHIFT[app], len = 3;
-      title.innerHTML = `${A} available in a constrained period <span>weekdays, ${M.name} 2025</span>`;
-      ctl.innerHTML = slider("sl-win", "Constrained period start", 12, 21, st.win, 1, "");
-      const days = []; for (let d = M.d0; d < M.d1; d++) if (wk(d)) days.push(d);
-      const mean = S.meanDay(a, M.d0, M.d1, wk), zero = mean.map(() => 0);
-      const F = V.Frame(chart, { y1: Math.ceil(Math.max(...mean, 0.4) * 1.25 * 2) / 2, k, t: 22, unit: "kW", label: "Average demand" });
-      const b = G("rect", { y: F.M.t, height: F.h, class: "band" }, F.grid), bt = T(F.over, 0, F.M.t + 15, "Constrained period", "halo dimt");
-      area(F, zero, mean, col, 0.22); const p = G("path", { fill: col, opacity: 0.85 }, F.body); line(F, mean, col);
-      F.hover(q => ({ html: `<b>${S.hhmm(q)}</b><div>Average ${mean[q].toFixed(2)} kW</div>` }));
-      update = () => {
-        const q0 = st.win * 4, q1 = Math.min(PER, q0 + len * 4), clip = mean.map((v, q) => q >= q0 && q < q1 ? v * X.share / 100 : 0);
-        b.setAttribute("x", F.x(q0)); b.setAttribute("width", F.x(q1) - F.x(q0)); bt.setAttribute("x", F.x(q0) + 7); p.setAttribute("d", V.bandPath(zero, clip, F.x, F.y));
-        $("output", ctl).textContent = `${V.clock(st.win)} to ${V.clock(st.win + len)}`;
-        const inW = days.map(d => { let e = 0; for (let q = q0; q < q1; q++) e += a[d * PER + q]; return e / 1000; }), used = inW.filter(e => e > 0.3);
-        side.innerHTML = `<div class="grp">Flexible load</div>${row("Average shiftable demand", (S.avg(inW) / len * X.share / 100).toFixed(2) + " kW")}${row("On days in use", used.length ? (S.avg(used) / len * X.share / 100).toFixed(2) + " kW" : "None")}${row("In use during period", `${used.length} of ${days.length} weekdays`)}${row("Energy per day in use", used.length ? (S.avg(used) * X.share / 100).toFixed(1) + " kWh" : "None")}<div class="grp">Assumption</div>${row("Shiftable share", X.share + "%")}<p class="note">The curve averages every weekday, including days without use. The shiftable share is an illustrative planning assumption, not a measured response.${moved}</p>`;
-      };
-      input("#sl-win", n => st.win = +n.value); update();
-    }
-
-    if (id === "fc") {
-      const E = MLData.get("ev"), L = MLData.get("elec"), all = MLData.PREMISES.map(p => MLData.get(p.id)), own = MLData.date(day).getUTCMonth(), d0 = MLData.doy(own + 1, 1), d1 = own < 11 ? MLData.doy(own + 2, 1) : DAYS, w2 = (d) => !MLData.isWE(d);
-      title.innerHTML = `Neighborhood demand by EV adoption <span>1,000 homes, average weekday, ${MON[own]}</span>`;
-      ctl.innerHTML = `<div class="tg" role="group" aria-label="Charging behavior">${[[false, "Evening charging"], [true, "Overnight charging"]].map(([v, n]) => `<button type="button" data-m="${v}" aria-pressed="${st.managed === v}">${n}</button>`).join("")}</div>`;
-      ctl.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { st.managed = b.dataset.m === "true"; again(); }));
-      const parts = all.map(P => { const g = S.meanDay(P.gross, d0, d1, w2), e = S.meanDay(P.wh.ev, d0, d1, w2); return g.map((v, q) => v - e[q]); }), base = parts[0].map((_, q) => S.avg(parts.map(p => p[q]))); // MW per 1,000 homes
-      const c = S.evAttr(E).changed, evP = st.managed ? S.meanDay(E.wh.ev, c.d, DAYS, w2) : S.meanDay(L.wh.ev, 0, DAYS, w2), sc = [[0, "No EVs", V.GRAY], [15, "15% adoption", "#74bfe3"], [30, "30% adoption", "#1a86ba"], [50, "50% adoption", "#0b3f60"]];
-      const smooth = (v) => v.map((_, q) => S.avg([-2, -1, 0, 1, 2].map(o => v[(q + o + PER) % PER]))), B = smooth(base), EV = smooth(evP), scen = sc.map(([p]) => B.map((v, q) => v + EV[q] * p / 100));
-      const top = V.niceMax(Math.max(...B.map((v, q) => v + Math.max(...EV) * 0.5)));
-      const F = V.Frame(chart, { y1: top, k, t: 22, unit: "MW", m: { r: 116 * k }, label: "Forecast load shapes" });
-      area(F, B.map(() => 0), B, V.GRAY, 0.14); scen.forEach((v, i) => line(F, v, sc[i][2], { "stroke-width": i ? 2 : 1.5 }));
-      let ys = scen.map(v => Math.max(...v)); const ord = scen.map((v, i) => [F.y(v[PER - 1]), i]).sort((x, y) => x[0] - y[0]); let last = -99; ord.forEach(o => { o[0] = Math.max(o[0], last + 15 * k); last = o[0]; }); ord.forEach(([y, i]) => { G("line", { x1: F.M.l + F.w + 4, x2: F.M.l + F.w + 12, y1: y, y2: y, stroke: sc[i][2], "stroke-width": 2 }, F.over); T(F.over, F.M.l + F.w + 17, y + 4, sc[i][1]); });
-      F.hover(q => ({ html: `<b>${S.hhmm(q)}</b>${sc.map((s, i) => `<div>${s[1]} ${scen[i][q].toFixed(2)} MW</div>`).join("")}` }));
-      side.innerHTML = `<div class="grp">Peak demand</div>${sc.map((s, i) => `<div class="r"><span><i class="ln" style="background:${s[2]}"></i>${s[1]}</span><b>${ys[i].toFixed(2)} MW at ${S.hhmm(scen[i].indexOf(ys[i]))}</b></div>`).join("")}<p class="note">Base load averages the four demonstration premises without EV charging. EV shapes average many days, so they reflect diversity between homes. Adoption levels are scenarios, not forecasts.</p>`;
-    }
-  }
-  return { LIST, apps, draw, nameOf, colorOf };
-})();
-
-/* ---------- ML Intelligence Explorer · shell, state and the six stages ---------- */
+/* ---------- Load Disaggregation · page, state and the five stages ---------- */
 const MLExplorer = (() => {
-  const PORTAL = typeof openEngine === "function"; // false on the standalone page, which has nothing to link out to
   const { PER, DAYS, N } = MLData, S = MLStats, V = MLViz, G = V.G, T = V.T, KW = S.KW;
   const STAGES = [
-    { nav: "Annual usage", h: "A year of energy consumption", p: "Every interval tells part of the story. Together, they reveal how energy is consumed across a home, throughout the day and across seasons." },
-    { nav: "Daily signal", h: "Inside a single day", p: "A smart meter records the combined consumption of every electrical load operating within the home." },
-    { nav: "Features", h: "Recognizing energy signatures", p: "Bidgely's models analyze electrical, temporal and behavioral patterns to distinguish individual loads within aggregate consumption." },
-    { nav: "Disaggregation", h: "From one meter to individual appliances", p: "Bidgely estimates the contribution of individual appliances and distributed energy resources from aggregate meter data." },
-    { nav: "Appliance intelligence", h: "Beyond energy consumption", p: "Individual appliance signatures reveal how equipment operates, when it is used and how consumption changes over time." },
-    { nav: "Outcomes", h: "One foundation of intelligence. Multiple utility decisions.", p: "Engines translate appliance estimates into use case-ready insights. APIs and MCPs deliver them to every channel and agent." },
+    { nav: "Annual usage", h: "One year of meter data", p: (D) => `Each row is a day and each column is a 15-minute reading. Darker colors mean more power.${D.solar ? " Blue means the home sent power back to the grid." : ""}` },
+    { nav: "Daily signal", h: "One day of meter data", p: () => "This is the home's total use through the day. The meter does not say which appliances were on." },
+    { nav: "Features", h: "Spotting appliances in the signal", p: () => "Appliances add recognizable shapes to the meter total. Pick one to see it on the chart." },
+    { nav: "Disaggregation", h: "The same day, split by appliance", p: () => "Each color is one appliance. Together they add up to the meter total. Click one to see it alone." },
+    { nav: "Appliance intelligence", h: "One appliance over the year", p: () => "" },
   ];
-  const PAIRS = [["evwh", "EV charging vs. water heating"], ["hvpool", "HVAC cycling vs. pool pump"], ["evmix", "EV charging alone vs. overlapping loads"]];
-  const st = { premise: "ev", day: null, stage: 0, ev: null, cmp: null, hidden: new Set(), iso: null, app: null, view: "app", mode: "single", eng: "bill", present: false, temp: false };
-  let root = null, stop = null, ctx = {}, opener = null, timers = [];
-  const D = () => MLData.get(st.premise), big = () => innerWidth >= 1700 && innerHeight >= 940, k = () => (st.present ? 1.14 : 1) * (big() ? 1.14 : 1), q$ = (s) => $(s, root);
-  const row = (a, b, x = "") => `<div class="r"${x}><span>${a}</span><b>${b}</b></div>`;
-  const f1 = (v) => v.toFixed(1), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
-  const dateY = (d) => `${S.dLong(d)} 2025`;
+  const st = { premise: MLData.PREMISES[0].id, day: null, stage: 0, ev: null, hidden: new Set(), iso: null, app: null, mode: "single", temp: false };
+  let root = null, stop = null, ctx = {};
+  const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
+  const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
+  const f1 = (v) => v.toFixed(1), n0 = (v) => Math.round(v).toLocaleString("en-US"), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
+  const dateY = (d) => `${S.dLong(d)} 2025`, dm = (d) => S.dLong(d).split(" ").slice(1).join(" ");
 
-  /* ---------- shell ---------- */
+  /* ---------- page ---------- */
   function build() {
-    root = el("div", { id: "mlx", class: "mlx", role: "dialog", "aria-modal": "true", "aria-label": "Load Disaggregation explorer", hidden: "" });
+    root = el("div", { id: "mlx", class: "mlx" });
     root.innerHTML = `
-      <header class="mx-top">
-        <img class="mx-logo" src="${BIDGELY_LOGO}" alt="Bidgely"><span class="mx-prod">UtilityAI Pro</span><i class="mx-sep"></i>
-        <div class="mx-title"><span class="mx-eye">Core Machine Learning Models</span>
-          ${!PORTAL ? '<b class="mx-model">Load Disaggregation</b>' : `<div class="pop"><button type="button" class="mx-model" id="mx-model" aria-haspopup="true" aria-expanded="false">Load Disaggregation<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>
-          <div class="pop-m" id="mx-model-m" hidden>${MODEL_TABS.map(t => `<button type="button" data-tab="${t.id}"${t.id === "disagg" ? ' aria-current="true"' : ""}>${esc(NODES["m-" + t.id].name)}</button>`).join("")}</div></div>`}</div>
-        <span class="mx-sp"></span>
-        <button type="button" class="mb" id="mx-spec">Model specification</button>
-        <button type="button" class="mb" id="mx-present" aria-pressed="false">Present</button>
-        ${PORTAL ? '<button type="button" class="mb" id="mx-back">← Back to Platform</button>' : ""}
-      </header>
-      <nav class="mx-steps" aria-label="Stages">${STAGES.map((s, i) => `<button type="button" data-s="${i}">${s.nav}</button>`).join("")}</nav>
+      <header class="mx-top"><img class="mx-logo" src="${BIDGELY_LOGO}" alt="Bidgely"><nav class="mx-steps" aria-label="Stages">${STAGES.map((s, i) => `<button type="button" data-s="${i}">${s.nav}</button>`).join("")}</nav></header>
       <main class="mx-main"><div class="mx-viz" id="mx-viz"></div><aside class="mx-side" id="mx-side" aria-live="polite"></aside></main>
       <footer class="mx-foot">
         <div class="pop up"><button type="button" class="mb" id="mx-prem" aria-haspopup="true" aria-expanded="false"></button><div class="pop-m wide" id="mx-prem-m" hidden></div></div>
         <span class="mx-date" id="mx-date"></span>
-        <button type="button" class="mb q" id="mx-reset">Reset</button><button type="button" class="mb q" id="mx-replay">Replay</button>
-        <span class="mx-syn">Synthetic demonstration data</span><span class="mx-sp"></span>
-        <button type="button" class="mb q" id="mx-exit" hidden>Exit presentation</button>
+        <button type="button" class="mb q" id="mx-reset">Reset</button><button type="button" class="mb q" id="mx-replay">Replay</button><span class="mx-sp"></span>
         <button type="button" class="mb" id="mx-prev">Previous</button><button type="button" class="mb pri" id="mx-next">Next →</button>
       </footer>
-      <div class="mx-drawer" id="mx-drawer" role="region" aria-label="Model specification" hidden></div>`;
-    document.body.append(root);
+      <div class="mx-drawer" id="mx-drawer" role="region" aria-label="Meter readings" hidden></div>`;
+    document.body.append(root); tip.classList.add("mlx-tip");
     root.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => go(+b.dataset.s)));
     q$("#mx-prev").addEventListener("click", () => go(st.stage - 1)); q$("#mx-next").addEventListener("click", () => go(st.stage + 1));
-    if (PORTAL) { q$("#mx-back").addEventListener("click", close); menu("#mx-model", "#mx-model-m"); }
-    q$("#mx-present").addEventListener("click", () => present(true)); q$("#mx-exit").addEventListener("click", () => present(false));
-    q$("#mx-spec").addEventListener("click", () => drawer("spec"));
     q$("#mx-replay").addEventListener("click", () => ctx.replay && ctx.replay());
     q$("#mx-reset").addEventListener("click", reset);
     menu("#mx-prem", "#mx-prem-m");
-    root.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { closeMenus(); if (b.dataset.tab !== "disagg") openModel(b.dataset.tab); }));
     document.addEventListener("click", e => { if (!e.target.closest(".pop")) closeMenus(); });
     document.addEventListener("keydown", key);
-    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && st.present) present(false); });
-    let z; addEventListener("resize", () => { if (root.hidden) return; clearTimeout(z); z = setTimeout(() => render(false), 120); });
+    let z; addEventListener("resize", () => { clearTimeout(z); z = setTimeout(() => render(), 120); });
   }
   function menu(b, m) { q$(b).addEventListener("click", () => { const o = q$(m).hidden; closeMenus(); q$(m).hidden = !o; q$(b).setAttribute("aria-expanded", o); }); }
   function closeMenus() { if (!root) return; root.querySelectorAll(".pop-m").forEach(m => m.hidden = true); root.querySelectorAll("[aria-haspopup]").forEach(b => b.setAttribute("aria-expanded", "false")); }
   function key(e) {
-    if (!root || root.hidden || document.querySelector("dialog[open]") || e.metaKey || e.ctrlKey || e.altKey) return;
-    const tag = e.target.tagName;
-    if (e.key === "Escape") { if (!q$("#mx-drawer").hidden) return drawer(null); if (root.querySelector(".pop-m:not([hidden])")) return closeMenus(); if (st.present) return present(false); return PORTAL ? close() : undefined; }
-    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || !q$("#mx-drawer").hidden) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Escape") { table(false); return closeMenus(); }
+    if (!q$("#mx-drawer").hidden) return;
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(st.stage + 1); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(st.stage - 1); }
-    else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && st.stage < 5) { e.preventDefault(); setDay(st.day + (e.key === "ArrowDown" ? 1 : -1)); }
-    else if (e.key === "p" || e.key === "P") present(!st.present);
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); setDay(st.day + (e.key === "ArrowDown" ? 1 : -1)); }
     else if (e.key === "r" || e.key === "R") ctx.replay && ctx.replay();
   }
-  const others = () => [...document.body.children].filter(n => n !== root && !["DIALOG", "SCRIPT", "STYLE"].includes(n.tagName) && n.id !== "tip");
-  function open(stage) {
-    if (!root) build();
-    opener = document.activeElement; root.hidden = false; document.body.classList.add("mlx-open"); others().forEach(n => n.inert = true); tip.classList.add("mlx-tip");
-    if (st.day == null) defaults();
-    if (stage != null) st.stage = stage;
-    render(false); if (PORTAL) root.querySelector("[aria-current=step]").focus({ preventScroll: true });
-  }
-  function close() {
-    if (!root || root.hidden) return;
-    if (st.present) present(false);
-    clear(); drawer(null); hideTip(); root.hidden = true; document.body.classList.remove("mlx-open"); others().forEach(n => n.inert = false); tip.classList.remove("mlx-tip");
-    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
-  }
-  function present(on) {
-    st.present = on; root.classList.toggle("present", on); q$("#mx-exit").hidden = !on; q$("#mx-present").setAttribute("aria-pressed", on); drawer(null);
-    try { if (on && root.requestFullscreen) root.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
-    render(false);
-  }
-  function defaults() { st.day = (S.examples(D()).find(x => x.main) || S.examples(D())[0]).d; st.ev = null; st.cmp = null; st.hidden = new Set(); st.iso = null; st.app = D().solar ? "solar" : MLEngines.apps(D())[0]; st.view = "app"; st.mode = "single"; }
-  function reset() { st.premise = "ev"; st.eng = "bill"; defaults(); st.stage = 0; render(false); }
-  function setPremise(id) { st.premise = id; defaults(); closeMenus(); render(false); }
-  function setDay(d) { st.day = clamp(d, 0, DAYS - 1); st.ev = null; render(false, true); }
-  function clear() { if (stop) { const s = stop; stop = null; s(); } timers.forEach(clearTimeout); timers = []; }
+  function open() { build(); defaults(); render(); }
+  function defaults() { st.day = (S.examples(D()).find(x => x.main) || S.examples(D())[0]).d; st.ev = null; st.hidden = new Set(); st.iso = null; st.app = S.present(D()).includes("ev") ? "ev" : D().solar ? "solar" : "cool"; st.mode = "single"; }
+  function reset() { st.premise = MLData.PREMISES[0].id; st.temp = false; defaults(); st.stage = 0; render(); }
+  function setPremise(id) { st.premise = id; defaults(); closeMenus(); render(); }
+  function setDay(d) { st.day = clamp(d, 0, DAYS - 1); st.ev = null; render(); }
+  function clear() { if (stop) { const s = stop; stop = null; s(); } }
 
   /* move between stages, carrying the annual heatmap into the daily curve and back */
   function go(i) {
-    i = clamp(i, 0, 5); if (i === st.stage) return;
+    i = clamp(i, 0, 4); if (i === st.stage) return;
     clear();
-    const kind = (s) => s === 0 || s === 4 ? "year" : s === 5 ? "eng" : "day", from = kind(st.stage), viz = q$("#mx-viz"), vb = viz.getBoundingClientRect();
+    const kind = (s) => s === 0 || s === 4 ? "year" : "day", from = kind(st.stage), viz = q$("#mx-viz"), vb = viz.getBoundingClientRect();
     const abs = (h, r) => { const b = h.getBoundingClientRect(); return { x: b.left - vb.left + r.x, y: b.top - vb.top + r.y, w: r.w, h: r.h }; };
     let img = null, a = null, chart = null;
     if (from === "year" && ctx.heat) { img = ctx.heat.cv; a = abs(ctx.heat.host, ctx.heat.rect); }
-    if (from === "day" && ctx.frame && ctx.nav && !st.cmp) { const F = ctx.frame; chart = { ...abs(F.host, { x: F.M.l, y: F.M.t, w: F.w * PER / F.n, h: F.h }), F }; a = abs(ctx.nav.host, ctx.nav.rect); }
-    st.stage = i; if (i !== 2) st.cmp = null;
+    if (from === "day" && ctx.frame && ctx.nav) { const F = ctx.frame; chart = { ...abs(F.host, { x: F.M.l, y: F.M.t, w: F.w * PER / F.n, h: F.h }), F }; a = abs(ctx.nav.host, ctx.nav.rect); }
+    st.stage = i;
     const to = kind(i), day = st.day, Dt = D(), vals = V.slice(Dt.net, day), sh = V.shader(Dt, "net"), cols = vals.map((_, q) => sh(day * PER + q)), rowPos = (day + 0.5) / DAYS;
-    render(false);
+    render();
     if (a && from === "year" && to === "day" && ctx.frame) {
       const F = ctx.frame, c = abs(F.host, { x: F.M.l, y: F.M.t, w: F.w * PER / F.n, h: F.h }), oy = F.host.getBoundingClientRect().top - vb.top, nv = abs(ctx.nav.host, ctx.nav.rect);
       viz.classList.add("moving"); stop = V.morph(viz, { img, from: a, to: nv, row: rowPos, chart: c, vals, cols, y: v => oy + F.y(v), back: false, ms: 1100 }, () => { viz.classList.remove("moving"); if (ctx.enter) ctx.enter(); });
@@ -1254,38 +986,33 @@ const MLExplorer = (() => {
       viz.classList.add("moving"); stop = V.morph(viz, { img: ctx.heat.cv, from: h, to: a, row: rowPos, chart, vals, cols, y: v => oy + F.y(v), back: true, ms: 900 }, () => { viz.classList.remove("moving"); if (ctx.enter) ctx.enter(); });
     } else if (ctx.enter) ctx.enter();
   }
-  function render(enter, dayOnly) {
+  function render() {
     clear(); hideTip(); ctx = {};
-    const s = STAGES[st.stage], P = D().premise, side = q$("#mx-side"), viz = q$("#mx-viz");
+    const s = STAGES[st.stage], P = D().premise, viz = q$("#mx-viz");
     viz.className = "mx-viz"; viz.innerHTML = "";
-    side.innerHTML = `<div class="side-h"><h2>${s.h}</h2><p>${s.p}</p></div><div class="side-b" id="mx-sb"></div>`;
+    q$("#mx-side").innerHTML = `<div class="side-h"><h2>${s.h}</h2><p>${s.p(D())}</p></div><div class="side-b" id="mx-sb"></div>`;
     root.querySelectorAll("[data-s]").forEach((b, i) => { b.classList.toggle("done", i < st.stage); if (i === st.stage) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
-    q$("#mx-prev").disabled = st.stage === 0; q$("#mx-next").disabled = st.stage === 5;
-    // the profile name would reveal the appliances, so it appears from stage 3 onward
-    q$("#mx-prem").innerHTML = `<span>${P.code}</span>${st.stage > 1 ? `<em>${esc(P.name)}</em>` : ""}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5"/></svg>`;
+    q$("#mx-prev").disabled = st.stage === 0; q$("#mx-next").disabled = st.stage === STAGES.length - 1;
+    q$("#mx-prem").innerHTML = `<span>${P.code}</span><em>${esc(P.name)}</em><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5"/></svg>`;
     q$("#mx-prem-m").innerHTML = MLData.PREMISES.map(p => `<button type="button" data-p="${p.id}"${p.id === st.premise ? ' aria-current="true"' : ""}><b>${p.code} · ${esc(p.name)}</b><span>${esc(p.desc)}</span></button>`).join("");
     q$("#mx-prem-m").querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => setPremise(b.dataset.p)));
     q$("#mx-date").textContent = dateY(st.day);
-    [stageYear, stageDay, stageFeatures, stageDisagg, stageAttributes, stageEngines][st.stage](viz, q$("#mx-sb"));
-    q$("#mx-replay").disabled = !ctx.replay;
-    if (dayOnly && ctx.day) ctx.day();
+    [stageYear, stageDay, stageFeatures, stageDisagg, stageAttributes][st.stage](viz, q$("#mx-sb"));
+    q$("#mx-replay").hidden = !ctx.replay;
   }
 
   /* ---------- Stage 1: annual consumption ---------- */
   function heatTip(D1, i, e, extra) {
     if (i == null) return hideTip();
     const d = Math.floor(i / PER), m = D1.missing[i];
-    showTip(`<b>${dateY(d)}</b><div class="mono">${S.hhmm(i)} to ${S.hhmm(i + 1)}</div>${m ? "<div>No data received</div>" : extra ? extra(i) : `<div>${kwT(D1.net[i] * KW)}${D1.net[i] < 0 ? " exported" : ""}</div>`}`, e.clientX, e.clientY);
+    showTip(`<b>${dateY(d)}</b><div class="mono">${S.hhmm(i)} to ${S.hhmm(i + 1)}</div>${m ? "<div>No data received</div>" : extra ? extra(i) : `<div>${kwT(D1.net[i] * KW)}${D1.net[i] < 0 ? " sent to the grid" : ""}</div>`}`, e.clientX, e.clientY);
   }
   function stageYear(viz, sb) {
     const d0 = D();
     viz.innerHTML = `<div class="hmr"><div class="hm-host"></div>${V.legend([{ stops: V.RAMP, title: "Average demand, kW", neg: !!d0.solar }])}</div>`;
     ctx.heat = V.AnnualHeatmap($(".hm-host", viz), { shade: V.shader(d0, "net"), sel: st.day, k: k(), onHover: (i, e) => heatTip(d0, i, e), onSelect: (d) => { st.day = d; st.ev = null; go(1); } });
-    const rec = S.examples(d0);
-    let miss = 0; d0.missing.forEach(m => miss += m);
-    sb.innerHTML = `<div class="grp">Dataset</div>${row("Interval observations", N.toLocaleString("en-US"))}${row("Resolution", "15 minutes")}${row("Intervals without data", miss.toLocaleString("en-US"))}
-      <div class="grp">Example days</div><div class="recs">${rec.map(r => `<button type="button" data-d="${r.d}" aria-pressed="${r.d === st.day}"><b>${r.label}</b><span>${S.dLong(r.d)}</span></button>`).join("")}</div>
-      <p class="note">Highest and lowest are among days with complete data. You can also select any row in the chart.</p>`;
+    sb.innerHTML = `<div class="grp">Example days</div><div class="recs">${S.examples(d0).map(r => `<button type="button" data-d="${r.d}" aria-pressed="${r.d === st.day}"><b>${r.label}</b><span>${S.dLong(r.d)}</span></button>`).join("")}</div>
+      <p class="note">Click an example or any row in the chart to open that day. Gray means no reading was received.</p>`;
     sb.querySelectorAll("[data-d]").forEach(b => {
       b.addEventListener("click", () => { st.day = +b.dataset.d; st.ev = null; ctx.heat.select(st.day); go(1); });
       b.addEventListener("mouseenter", () => ctx.heat.hover(+b.dataset.d * PER)); b.addEventListener("mouseleave", () => ctx.heat.hover(null));
@@ -1318,11 +1045,11 @@ const MLExplorer = (() => {
   /* ---------- Stage 2: one day ---------- */
   function stageDay(viz, sb) {
     const d0 = D(), v = V.slice(d0.net, st.day), t = V.slice(d0.temp, st.day).map(x => x / KW);
-    const L = dayLayout(viz, `<span class="cap">Average power demand, 15-minute intervals</span><button type="button" class="mb ov-t" id="mx-temp" aria-pressed="${st.temp}"><i></i>Outdoor temperature</button>`);
-    $("#mx-temp", viz).addEventListener("click", () => { st.temp = !st.temp; render(false); q$("#mx-temp").focus({ preventScroll: true }); });
+    const L = dayLayout(viz, `<button type="button" class="mb ov-t" id="mx-temp" aria-pressed="${st.temp}"><i></i>Outdoor temperature</button>`);
+    $("#mx-temp", viz).addEventListener("click", () => { st.temp = !st.temp; render(); q$("#mx-temp").focus({ preventScroll: true }); });
     const F = ctx.frame = V.Frame(L.c, { ...domain(), k: k(), t: Math.round(24 * k()), unit: "kW", m: { r: st.temp ? 52 * k() : 14 }, label: `Daily load curve for ${dateY(st.day)}` });
     curve(F, v); missingBand(F);
-    if (F.y0 < 0) T(F.over, F.M.l + 8, F.y(0) + 16, "Net export", "halo dimt");
+    if (F.y0 < 0) T(F.over, F.M.l + 8, F.y(0) + 16, "Sent to the grid", "halo dimt");
     if (st.temp) { // second axis on the right, in the color of the line
       const lo = Math.floor(Math.min(...t) / 10) * 10, hi = Math.max(Math.ceil(Math.max(...t) / 10) * 10, lo + 20), x1 = F.M.l + F.w, ty = (z) => F.M.t + (hi - z) / (hi - lo) * F.h, step = hi - lo > 40 ? 10 : 5;
       G("path", { d: t.map((z, i) => `${i ? "L" : "M"}${F.x(i + 0.5).toFixed(1)},${ty(z).toFixed(1)}`).join(""), class: "tmp" }, F.over);
@@ -1330,118 +1057,42 @@ const MLExplorer = (() => {
       for (let z = lo; z <= hi; z += step) { G("line", { x1, x2: x1 + 4, y1: ty(z), y2: ty(z), class: "tmp-x" }, F.grid); T(F.grid, x1 + 8, ty(z) + 4, String(z), "tmp-t"); }
       T(F.grid, x1 + 8, F.M.t - 13 * k(), "°F", "tmp-t");
     }
-    F.hover(q => { const i = st.day * PER + q; return d0.missing[i] ? { html: `<b class="mono">${S.hhmm(q)}</b><div>No data received</div>` } : { v: v[q], html: `<b class="mono">${S.hhmm(q)} to ${S.hhmm(q + 1)}</b><div>${kwT(v[q])}${v[q] < 0 ? " exported" : ""}</div><div>${(v[q] / 4).toFixed(3).replace("-", "−")} kWh in the interval</div>${st.temp ? `<div>${Math.round(t[q])}°F outdoors</div>` : ""}` }; });
+    F.hover(q => { const i = st.day * PER + q; return d0.missing[i] ? { html: `<b class="mono">${S.hhmm(q)}</b><div>No data received</div>` } : { v: v[q], html: `<b class="mono">${S.hhmm(q)} to ${S.hhmm(q + 1)}</b><div>${kwT(v[q])}${v[q] < 0 ? " sent to the grid" : ""}</div><div>${(v[q] / 4).toFixed(3).replace("-", "−")} kWh in the interval</div>${st.temp ? `<div>${Math.round(t[q])}°F outdoors</div>` : ""}` }; });
     const ok = v.map((x, q) => [x, q]).filter(([, q]) => !d0.missing[st.day * PER + q]);
     if (ok.length) {
       const mx = ok.reduce((a, b) => b[0] > a[0] ? b : a), mn = ok.reduce((a, b) => b[0] < a[0] ? b : a), e = ok.reduce((a, b) => a + b[0], 0) / 4;
-      sb.innerHTML = `<div class="grp">Selected day</div>${row(d0.solar ? "Net energy" : "Energy", f1(e).replace("-", "−") + " kWh")}${row("Highest demand", `${kwT(mx[0])} at ${S.hhmm(mx[1])}`)}${row("Lowest demand", `${kwT(mn[0])} at ${S.hhmm(mn[1])}`)}
-        <div class="grp">Context</div>${row("Day type", MLData.isWE(st.day) ? "Weekend" : "Weekday")}${row("Outdoor temperature", `${Math.round(Math.min(...t))} to ${Math.round(Math.max(...t))}°F`)}${S.gaps(d0, st.day) ? row("Intervals without data", S.gaps(d0, st.day)) : ""}
-        <p class="note">One value every 15 minutes, with no record of what was running. <button type="button" class="lk" id="mx-tbl">View interval data</button></p>`;
-      $("#mx-tbl", sb).addEventListener("click", () => drawer("data"));
-    } else sb.innerHTML = `<p class="note">No interval data was received for this day.</p>`;
+      sb.innerHTML = `${row(d0.solar ? "Net use for the day" : "Used that day", f1(e).replace("-", "−") + " kWh")}${row("Highest use", `${kwT(mx[0])} at ${S.hhmm(mx[1])}`)}${row("Lowest use", `${kwT(mn[0])} at ${S.hhmm(mn[1])}`)}${row("Outdoor temperature", `${Math.round(Math.min(...t))} to ${Math.round(Math.max(...t))}°F`)}
+        <p class="note"><button type="button" class="lk" id="mx-tbl">See the readings in a table</button></p>`;
+      $("#mx-tbl", sb).addEventListener("click", () => table(true));
+    } else sb.innerHTML = `<p class="note">No readings were received for this day.</p>`;
   }
 
-  /* ---------- Stage 3: signal features ---------- */
+  /* ---------- Stage 3: one appliance picked out of the meter signal ---------- */
   function stageFeatures(viz, sb) {
-    const d0 = D(), tg = `<div class="tg" role="group" aria-label="View"><button type="button" data-c="" aria-pressed="${!st.cmp}">Examine event</button><button type="button" data-c="evwh" aria-pressed="${!!st.cmp}">Compare signatures</button></div>`;
-    if (st.cmp) return compare(viz, sb, tg);
-    const evs = S.events(d0, st.day), lo = st.day * PER;
-    const pref = evs.filter(e => e.app === "ev").sort((a, b) => b.e - a.e)[0] || [...evs].sort((a, b) => b.inc / (1 + b.sd) * Math.sqrt(b.len) - a.inc / (1 + a.sd) * Math.sqrt(a.len))[0], cur = evs.find(e => e.id === st.ev) || pref;
+    const d0 = D(), evs = S.events(d0, st.day).filter(e => e.app !== "other"), lo = st.day * PER;
+    const cur = evs.find(e => e.id === st.ev) || evs.filter(e => e.app === "ev").sort((a, b) => b.e - a.e)[0] || [...evs].sort((a, b) => b.e - a.e)[0];
     const n = Math.min(PER + 36, Math.max(PER, Math.ceil((Math.max(PER, ...evs.map(e => e.b - lo)) + (evs.some(e => e.b - lo > PER - 4) ? 8 : 0)) / 12) * 12));
-    const L = dayLayout(viz, tg, cur ? `Preceding 30 days, same time axis. Outlined: comparable events` : "Preceding 30 days, same time axis");
-    L.x.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { st.cmp = b.dataset.c || null; render(false); }));
-    const v = V.slice(d0.net, st.day, n), dm = domain(n), F = ctx.frame = V.Frame(L.c, { ...dm, y1: V.niceMax(Math.max(...v, 1.5) * 1.26), n, k: k(), t: 50, unit: "kW", label: "Daily load curve with event measurements" });
-    curve(F, v); missingBand(F);
+    const L = dayLayout(viz), v = V.slice(d0.net, st.day, n), F = ctx.frame = V.Frame(L.c, { ...domain(n), y1: V.niceMax(Math.max(...v, 1.5) * 1.22), n, k: k(), t: Math.round(24 * k()), unit: "kW", label: "Daily load curve with one appliance highlighted" });
+    const line = curve(F, v); missingBand(F);
     if (n > PER) { G("line", { x1: F.x(PER), x2: F.x(PER), y1: F.M.t, y2: F.M.t + F.h, class: "mid" }, F.grid); T(F.over, F.x(PER) + 6, F.M.t + 12, S.dLong(st.day + 1).split(" ")[0], "halo dimt"); }
+    if (!cur) { sb.innerHTML = `<p class="note">Nothing stands out on this day. Try another one.</p>`; F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${kwT(v[q])}</div>` })); return; }
+    const A = MLData.app(cur.app), a = cur.a - lo, b = Math.min(cur.b - lo, n), seg = v.slice(a, b), base = seg.map((x, i) => Math.min(x, cur.bg(cur.a + i))), xa = F.x(a), xb = F.x(b);
+    const g = G("g", { class: "an" }, F.body); F.body.insertBefore(g, line);
+    G("path", { d: V.bandPath(base, seg, i => F.x(a + i), F.y), fill: A.color, stroke: V.lineOf(A.color), "stroke-width": 0.75 }, g);
+    const lb = G("g", { class: "an" }, F.over), t2 = `${f1(cur.inc)} kW for ${S.dur(cur.len)}`, hw = 62 * k(), tx = clamp((xa + xb) / 2, F.M.l + hw, F.M.l + F.w - hw), ty = Math.max(F.M.t + 18 * k(), F.y(Math.max(...seg)) - 28 * k());
+    T(lb, tx, ty, A.name, "halo strong", "middle"); T(lb, tx, ty + 17 * k(), t2, "halo dimt", "middle");
     F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${kwT(v[q])}</div>` }));
-    // event handles above the plot
-    const lanes = []; T(F.over, F.M.l - 8, 15, "Events", "dimt", "end");
-    evs.forEach(e => {
-      const x0 = F.x(e.a - lo), x1 = Math.max(x0 + 8, F.x(e.b - lo)); let l = lanes.findIndex(z => z < x0 - 3); if (l < 0) { l = lanes.length < 3 ? lanes.length : 2; } lanes[l] = x1;
-      const g = G("g", { class: "eh" + (cur && e.id === cur.id ? " on" : ""), tabindex: 0, role: "button", "aria-label": `${e.title}, ${S.hhmm(e.a)}` }, F.over), y = 8 + l * 10;
-      G("rect", { x: x0, y, width: x1 - x0, height: 5, class: "eh-b" }, g); G("rect", { x: x0 - 5, y: y - 4, width: x1 - x0 + 10, height: 12, class: "hit" }, g);
-      const pick = () => { st.ev = e.id; render(false); if (ctx.enter) ctx.enter(); };
-      g.addEventListener("click", pick); g.addEventListener("keydown", z => { if (z.key === "Enter" || z.key === " ") { z.preventDefault(); pick(); } });
-      hoverable(g, `<b>${e.title}</b><div class="mono">${S.hhmm(e.a)} to ${S.hhmm(e.b)}</div>`);
-    });
-    // preceding 30 days
-    const span = Math.min(30, st.day), sm = cur ? S.similar(d0, cur) : null, sb0 = L.s.getBoundingClientRect(), rh = Math.floor(sb0.height) - 6;
-    if (span > 0) {
-      const cv = el("canvas", { class: "hm-cv", role: "img", "aria-label": "Preceding 30 days" }); cv.style.left = F.M.l + "px"; cv.style.top = "2px"; L.s.append(cv); V.paint(cv, F.w, rh, V.shader(d0, "net"), (st.day - span) * PER, span, n);
-      const os = svgEl("svg", { width: F.W, height: rh + 6, class: "ov" }, L.s); T(os, F.M.l - 8, 12 * k(), S.dLong(st.day - span).split(" ").slice(1).join(" "), "", "end"); T(os, F.M.l - 8, rh, S.dLong(st.day - 1).split(" ").slice(1).join(" "), "", "end");
-      ctx.recG = G("g", { class: "an" }, os);
-      if (sm) sm.list.forEach(([a, b]) => { const d = Math.floor(a / PER), y = 2 + (d - (st.day - span)) / span * rh; G("rect", { x: F.x(a % PER), y: y - 0.5, width: Math.min(F.x(b - a) - F.x(0), F.M.l + F.w - F.x(a % PER)), height: rh / span + 1, class: "rec" }, ctx.recG); });
-    } else L.s.innerHTML = `<p class="note pad">No earlier days in this dataset.</p>`;
-    if (!cur) { sb.innerHTML = `<p class="note">No event on this day stands clearly above background demand. Try an adjacent day.</p>`; return; }
-    // annotations, attached to the measured values
-    const a = cur.a - lo, b = cur.b - lo, xa = F.x(a), xb = F.x(b), wide = xb - xa > 92, seg = v.slice(a, b), base = Array.from({ length: b - a }, (_, i) => cur.bg(cur.a + i)), bgM = (cur.bgA + cur.bgB) / 2;
-    const lvl = bgM + cur.inc, yT = Math.max(F.M.t + 12, F.y(Math.max(...seg)) - 16), A = {}, grp = (id) => A[id] = G("g", { class: "an", "data-a": id }, F.over);
-    let g = grp("bg"); G("path", { d: V.bandPath(base.map((x, i) => Math.min(x, seg[i])), seg.map((s, i) => Math.max(s, base[i])), F.x, F.y).replace(/([ML])/g, "$1"), transform: `translate(${xa - F.x(0)},0)`, class: "ex-f" }, g);
-    G("line", { x1: Math.max(F.M.l, xa - 34), x2: Math.min(F.M.l + F.w, xb + 34), y1: F.y(cur.bgA), y2: F.y(cur.bgB), class: "bgl" }, g);
-    const early = xa - 40 < F.M.l + 130 * k(), inside = early && xb + 40 + 130 * k() > F.M.l + F.w; T(g, inside ? xa + (xb - xa) * 0.4 : early ? xb + 40 : xa - 40, Math.min(F.M.t + F.h - 12, (inside ? F.y(cur.bgA + (cur.bgB - cur.bgA) * 0.4) - 5 : F.y(early ? cur.bgB : cur.bgA)) - 7), `Background ${inside ? `${f1(cur.bgA)} to ${f1(cur.bgB)}` : f1(early ? cur.bgB : cur.bgA)} kW`.replace("-", "−"), "halo", early ? "start" : "end");
-    g = grp("inc"); const left = !wide && xb + 100 > F.M.l + F.w, xi = wide ? xa + clamp((xb - xa) * 0.17, 12, 90) : left ? xa - 12 : xb + 12; G("path", { d: `M${xi - 4},${F.y(bgM)}h8M${xi},${F.y(bgM)}V${F.y(lvl)}M${xi - 4},${F.y(lvl)}h8`, class: "dim-l" }, g); T(g, xi + (left ? -10 : 10), (F.y(bgM) + F.y(lvl)) / 2 + 5, `+ ${f1(cur.inc)} kW`, "halo strong", left ? "end" : "start");
-    g = grp("time"); [xa, xb].forEach(x => G("line", { x1: x, x2: x, y1: yT - 5, y2: F.M.t + F.h, class: "ev-l" }, g));
-    if (xb - xa > 150 * k()) { T(g, xa + 6, F.M.t + F.h - 8, S.hhmm(cur.a), "halo mono"); T(g, xb - 6, F.M.t + F.h - 8, S.hhmm(cur.b), "halo mono", "end"); }
-    else { const h = 62 * k(); T(g, clamp((xa + xb) / 2, F.M.l + h, F.M.l + F.w - h), yT - 23 * k(), `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`, "halo mono", "middle"); }
-    g = grp("dur"); G("path", { d: `M${xa},${yT}H${xb}`, class: "dim-l" }, g); T(g, (xa + xb) / 2, yT - 7, S.dur(cur.len), "halo strong", "middle");
-    if (cur.len > 3) { g = grp("var"); const e2 = Math.max(0.06, cur.sd); G("rect", { x: xa, y: F.y(lvl + e2), width: xb - xa, height: Math.max(2, F.y(lvl - e2) - F.y(lvl + e2)), class: "var" }, g); }
-    if (cur.taper) { g = grp("tap"); const x0 = F.x(b - cur.taper - 1), yA = F.y(v[b - cur.taper - 1]) - 6, yB = Math.max(yA + 16, F.y(v[b - 1]) - 6); G("path", { d: `M${x0},${yA}L${xb + 6},${yB}`, class: "tap" }, g); T(g, xb + 12, F.y(cur.bgB + cur.inc * 0.76), "Taper", "halo"); }
-    const ORDER = ["bg", "inc", "time", "dur", "var", "tap", "rec"].filter(x => A[x] || x === "rec"); if (ctx.recG) A.rec = ctx.recG;
-    const cand = MLData.app(cur.app), ov = evs.filter(e => e.id !== cur.id && e.a < cur.b && e.b > cur.a).length;
-    const R = (id, x, y) => row(x, y, ` data-a="${id}"`);
-    sb.innerHTML = `<div class="grp">Selected event</div><h3 class="evt">${cur.title}</h3>
-      <div class="grp s">Electrical</div>${R("bg", "Background demand", `${f1(cur.bgA)} to ${f1(cur.bgB)} kW`.replace(/-/g, "−"))}${R("inc", "Incremental demand", f1(cur.inc) + " kW")}${R("var", "Power variation", cur.len > 3 ? `±${cur.sd.toFixed(2)} kW` : "Too short to measure")}${cur.app === "ev" ? R("tap", "Taper", cur.taper ? `Final ${S.dur(cur.taper)}` : "Not observable") : ""}
-      <div class="grp s">Temporal</div>${R("time", "Start and end", `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`)}${R("dur", "Duration", S.dur(cur.len))}
-      <div class="grp s">Historical and environmental</div>${R("rec", "Comparable events", sm.days ? `${sm.list.length}, on ${sm.on} of ${sm.days} days` : "No history")}${row("Outdoor temperature", Math.round(cur.temp) + "°F")}${row("Overlapping events", ov || "None")}
-      <div class="cand"><span>Candidate appliance</span><b><i style="background:${cand.color}"></i>${cur.app === "other" ? "Not a major appliance" : cand.name}</b></div>
-      <p class="note">Observable characteristics, measured on the meter signal. They are not a list of model inputs. <button type="button" class="lk" id="mx-prov">What is shown here</button></p>`;
-    $("#mx-prov", sb).addEventListener("click", () => drawer("method"));
-    const all = () => ORDER.forEach(id => A[id] && A[id].classList.add("on"));
-    sb.querySelectorAll(".r[data-a]").forEach(r => { const id = r.dataset.a, f = (o) => { ORDER.forEach(z => A[z] && A[z].classList.toggle("mute", o && z !== id)); }; r.addEventListener("mouseenter", () => A[id] && f(true)); r.addEventListener("mouseleave", () => f(false)); });
-    ctx.enter = ctx.replay = () => { timers.forEach(clearTimeout); timers = []; if (V.reduced()) return all(); const rows = sb.querySelectorAll(".r[data-a]"); ORDER.forEach(id => A[id] && A[id].classList.remove("on")); rows.forEach(r => r.classList.add("wait")); ORDER.forEach((id, i) => timers.push(setTimeout(() => { if (A[id]) A[id].classList.add("on"); rows.forEach(r => { if (r.dataset.a === id) r.classList.remove("wait"); }); }, 150 + i * 380))); timers.push(setTimeout(() => rows.forEach(r => r.classList.remove("wait")), 150 + ORDER.length * 380)); };
-    ctx.day = all; all();
-  }
-
-  /* signature comparison: two aggregate windows on identical axes */
-  let exCache = null;
-  function examples() {
-    if (exCache) return exCache;
-    const E = MLData.get("ev"), C = MLData.get("cooling"), X = MLData.get("elec"), list = (d0, app) => { const o = []; for (let d = 2; d < DAYS - 2; d++) if (!S.gaps(d0, d)) S.events(d0, d).forEach(e => { if (e.app === app) o.push(e); }); return o; };
-    const best = (l, f) => l.reduce((a, b) => f(b) > f(a) ? b : a), oth = (d0, e, me) => { let s = 0; for (let i = e.a; i < e.b; i++) s += d0.gross[i] - d0.wh[me][i]; return s / e.len / 250; };
-    const ev = list(E, "ev"), len = (e, h) => -Math.abs(e.len / 4 - h);
-    const clean = best(ev, e => len(e, 3.25) * 2 - e.sd * 6 - oth(E, e, "ev") * 2 + (e.taper ? 1 : 0));
-    const wh = best(list(E, "wh"), e => Math.min(e.len, 5) * 0.5 - Math.abs(e.inc - 4.5) * 2 - e.sd * 3 - Math.abs(e.bgA - e.bgB) * 2);
-    const pool = best(list(C, "pool"), e => len(e, 4.2) - e.sd * 14 - Math.abs(e.inc - 1.6) * 8 - Math.abs(e.bgA - e.bgB) * 3);
-    let cyc = null, bc = -1; for (let d = 100; d < 300; d++) { if (S.gaps(C, d)) continue; const s = d * PER + 72; let c = 0, m = 0; for (let i = s; i < s + 24; i++) { const x = C.wh.cool[i], y = C.wh.cool[i - 1]; if (Math.abs(x - y) > 420) c++; m += C.wh.pool[i]; } if (!m && c > bc) { bc = c; cyc = s; } }
-    const mix = best(list(X, "ev"), e => len(e, 3.25) + (() => { let s = 0; for (let i = e.a; i < e.b; i++) s += X.wh.wh[i] * 1.5 + X.wh.heat[i] * 0.6 + X.wh.other[i]; return Math.min(4, s / e.len / 250 * 1.6); })());
-    const W = (d0, e, app, t) => ({ D: d0, s: e.a - 4, e, app, t }), H = { D: C, s: cyc - 2, app: "cool", t: "HVAC cycling" };
-    return exCache = { evwh: [W(E, clean, "ev", "EV charging"), W(E, wh, "wh", "Electric water heating")], hvpool: [H, W(C, pool, "pool", "Pool pump")], evmix: [W(E, clean, "ev", "EV charging, little else running"), W(X, mix, "ev", "EV charging with overlapping loads")] };
-  }
-  function compare(viz, sb, tg) {
-    const pair = examples()[st.cmp], n = st.cmp === "hvpool" ? 24 : 22, k0 = k();
-    viz.innerHTML = `<div class="cm"><div class="dy-t">${tg}<div class="tg sub" role="group" aria-label="Pair">${PAIRS.map(([id, t]) => `<button type="button" data-p="${id}" aria-pressed="${id === st.cmp}">${t}</button>`).join("")}</div></div>${pair.map(p => `<div class="cm-t"><b>${p.t}</b><span>${p.D.premise.code}, ${dateY(Math.floor((p.s + 6) / PER))}, from ${S.hhmm(p.s)}</span></div><div class="cm-c"></div>`).join("")}</div>`;
-    viz.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { st.cmp = b.dataset.c || null; render(false); if (ctx.enter) ctx.enter(); })); viz.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { st.cmp = b.dataset.p; render(false); }));
-    const val = (p) => Array.from({ length: n }, (_, i) => p.D.net[p.s + i] * KW), y1 = V.niceMax(Math.max(...pair.flatMap(val)) * 1.08), thr = st.cmp === "hvpool" ? 1.2 : 3.5, stats = [];
-    pair.forEach((p, j) => {
-      const F = V.Frame(viz.querySelectorAll(".cm-c")[j], { y1, n, hours: false, k: k0, t: 20, unit: "kW", label: p.t }), v = val(p), col = MLData.app(p.app).color;
-      const comp = v.map((x, i) => p.D.wh[p.app][p.s + i] * KW), rest = v.map((x, i) => Math.max(0, x - comp[i]));
-      G("path", { d: V.bandPath(v.map(() => 0), rest, F.x, F.y), class: "rest-f" }, F.body); G("path", { d: V.bandPath(rest, v.map((x, i) => Math.max(x, rest[i])), F.x, F.y), fill: col, opacity: 0.62 }, F.body); G("path", { d: V.stepPath(v, F.x, F.y), class: "agg" }, F.body);
-      for (let h = 0; h * 4 <= n; h++) { G("line", { x1: F.x(h * 4), x2: F.x(h * 4), y1: F.M.t + F.h, y2: F.M.t + F.h + 4, class: "tick" }, F.grid); T(F.grid, F.x(h * 4), F.M.t + F.h + 17 * k0, h ? `+${h} h` : "0", "", h ? "middle" : "start"); }
-      G("line", { x1: F.M.l, x2: F.M.l + F.w, y1: F.y(thr), y2: F.y(thr), class: "lim" }, F.over); T(F.over, F.M.l + F.w - 6, F.y(thr) - 6, `${thr} kW`, "halo dimt", "end");
-      F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(p.s + q)}</b><div>Meter ${kwT(v[q])}</div><div>${MLData.app(p.app).name} ${kwT(comp[q])}</div>` }));
-      const on = comp.filter(x => x > 0.6), m = S.avg(on), sd = Math.sqrt(S.avg(on.map(x => (x - m) ** 2)));
-      stats.push([f1(p.e ? p.e.inc : S.quant(on, 0.8)) + " kW", p.e ? S.dur(p.e.len) : `${S.runs(comp, 0.8).length} runs`, `±${(p.e ? p.e.sd : sd).toFixed(2)} kW`, v.filter((x, i) => i && Math.abs(x - v[i - 1]) > 1).length, S.hhmm(p.e ? p.e.a : p.s)]);
-    });
-    const lab = ["Incremental demand", "Duration", "Power variation", "Changes above 1 kW", "Start"];
-    const why = { evwh: "Both cross the same power threshold. Duration, steadiness and taper separate them, not magnitude alone.", hvpool: "Cooling cycles with the thermostat, while the pump holds one level for hours. The pattern over time distinguishes them as much as the power level.", evmix: "The same type of charging session looks different when other loads start and stop on top of it. Its step and duration are still present in the signal." }[st.cmp];
-    sb.innerHTML = `<div class="grp">Measured on the meter signal</div><table class="ct"><thead><tr><th></th>${pair.map(p => `<th><i style="background:${MLData.app(p.app).color}"></i>${st.cmp === "evmix" ? ["Alone", "Overlapping"][pair.indexOf(p)] : p.t.replace("Electric water heating", "Water heating")}</th>`).join("")}</tr></thead><tbody>${lab.map((l, i) => `<tr><td>${l}</td><td>${stats[0][i]}</td><td>${stats[1][i]}</td></tr>`).join("")}</tbody></table>
-      <p class="say">${why}</p><p class="note">Colored area: the simulated appliance load. Gray: everything else on the meter at that moment. Dashed line: a single fixed threshold, for reference. Both charts share the same axes.</p>`;
+    const sm = S.similar(d0, cur);
+    sb.innerHTML = `<div class="grp">What stands out this day</div><div class="recs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e.id === cur.id}"><b><i class="sq" style="background:${MLData.app(e.app).color}"></i>${MLData.app(e.app).name}</b><span>${S.hhmm(e.a)}</span></button>`).join("")}</div>
+      <div class="grp">${A.name}</div>${row("Power added", f1(cur.inc) + " kW")}${row("Ran for", S.dur(cur.len))}${row("Time", `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`)}${sm.days ? row("Seen in the last 30 days", sm.on ? `${sm.on} ${sm.on === 1 ? "day" : "days"}` : "No") : ""}`;
+    sb.querySelectorAll("[data-v]").forEach(z => z.addEventListener("click", () => { st.ev = z.dataset.v; render(); q$(`[data-v="${st.ev}"]`).focus({ preventScroll: true }); }));
+    requestAnimationFrame(() => [g, lb].forEach(z => z.classList.add("on")));
   }
 
   /* ---------- Stage 4: disaggregation ---------- */
   function stageDisagg(viz, sb) {
-    const d0 = D(), day = st.day, ids = MLData.APPS.filter(a => S.kwh(d0.wh[a.id], day) > 0.05), v = Object.fromEntries(ids.map(a => [a.id, V.slice(d0.wh[a.id], day)])), gross = V.slice(d0.gross, day), net = V.slice(d0.net, day), sol = d0.solar ? V.slice(d0.solar, day) : null, zero = net.map(() => 0);
-    const L = dayLayout(viz, `<span class="ky"><i class="k-l"></i>${sol ? "Net meter signal" : "Meter signal"}</span>${sol ? `<span class="ky"><i class="k-g"></i>Gross consumption</span>` : ""}`, "Appliance operation over the day, shaded by power");
+    const d0 = D(), day = st.day, ids = MLData.APPS.filter(a => S.present(d0).includes(a.id)), v = Object.fromEntries(ids.map(a => [a.id, V.slice(d0.wh[a.id], day)])), gross = V.slice(d0.gross, day), net = V.slice(d0.net, day), sol = d0.solar ? V.slice(d0.solar, day) : null, zero = net.map(() => 0);
+    const L = dayLayout(viz, `<span class="ky"><i class="k-l"></i>Meter total</span>${sol ? `<span class="ky"><i class="k-g"></i>Total used in the home</span>` : ""}`, "When each one ran. Darker means more power.");
     const F = ctx.frame = V.Frame(L.c, { ...domain(), k: k(), t: Math.round(24 * k()), unit: "kW", label: "Appliance-level disaggregation" });
     const under = curve(F, net).parentNode, unders = [...under.children], paths = {}, lbl = G("g", { class: "lb" }, F.over);
     ids.forEach(a => paths[a.id] = G("path", { fill: a.color, class: "ly", stroke: V.lineOf(a.color), "stroke-width": 0.75 }, F.body));
@@ -1461,7 +1112,7 @@ const MLExplorer = (() => {
     const move = () => { if (stop) stop(); const a = cur, b = target(); lbl.style.opacity = 0; tone(); stop = V.animate(300, (t) => { const e = V.ease(t), o = {}; ids.forEach(({ id }) => o[id] = [0, 1].map(j => a[id][j].map((x, q) => x + (b[id][j][q] - x) * e))); put(o); if (t === 1) cur = b; }, () => { cur = b; put(b); labels(); lbl.style.opacity = 1; }); panel(); strip(); };
     const iso = (id) => { st.iso = st.iso === id ? null : id; move(); }, tog = (id) => { st.hidden.has(id) ? st.hidden.delete(id) : st.hidden.add(id); if (st.iso === id) st.iso = null; move(); };
     const pick = (q, e) => { const y = F.y1 - (e.clientY - r.getBoundingClientRect().top) / F.h * (F.y1 - F.y0); if (st.iso) return null; if (y < 0) return sol && -y < sol[q] ? "solar" : null; const a = ids.find(z => !st.hidden.has(z.id) && y >= cur[z.id][0][q] && y < cur[z.id][1][q]); return a ? a.id : null; };
-    const r = F.hover((q, e) => { const h = pick(q, e); if (h !== hov) { hov = h; tone(); } const i = day * PER + q; if (d0.missing[i]) return { html: `<b class="mono">${S.hhmm(q)}</b><div>No data received</div>` }; return { v: net[q], html: `<b class="mono">${S.hhmm(q)}</b><table class="tt">${[...ids].reverse().filter(a => v[a.id][q] > 0.004).map(a => `<tr${a.id === hov || a.id === st.iso ? ' class="on"' : ""}><td><i style="background:${a.color}"></i>${a.name}</td><td>${v[a.id][q].toFixed(2)}</td></tr>`).join("")}${sol ? `<tr class="sum"><td>Gross consumption</td><td>${gross[q].toFixed(2)}</td></tr><tr><td><i style="background:${MLData.SOLAR.color}"></i>Solar generation</td><td>−${sol[q].toFixed(2)}</td></tr>` : ""}<tr class="sum"><td>${sol ? "Net meter" : "Meter"}, kW</td><td>${net[q].toFixed(2).replace("-", "−")}</td></tr></table>` }; });
+    const r = F.hover((q, e) => { const h = pick(q, e); if (h !== hov) { hov = h; tone(); } const i = day * PER + q; if (d0.missing[i]) return { html: `<b class="mono">${S.hhmm(q)}</b><div>No data received</div>` }; return { v: net[q], html: `<b class="mono">${S.hhmm(q)}</b><table class="tt">${[...ids].reverse().filter(a => v[a.id][q] > 0.004).map(a => `<tr${a.id === hov || a.id === st.iso ? ' class="on"' : ""}><td><i style="background:${a.color}"></i>${a.name}</td><td>${v[a.id][q].toFixed(2)}</td></tr>`).join("")}${sol ? `<tr class="sum"><td>Total used</td><td>${gross[q].toFixed(2)}</td></tr><tr><td><i style="background:${MLData.SOLAR.color}"></i>Solar generation</td><td>−${sol[q].toFixed(2)}</td></tr>` : ""}<tr class="sum"><td>Meter total, kW</td><td>${net[q].toFixed(2).replace("-", "−")}</td></tr></table>` }; });
     r.addEventListener("mouseleave", () => { hov = null; tone(); }); r.addEventListener("click", e => { const q = clamp(Math.floor((e.clientX - r.getBoundingClientRect().left) / F.w * PER), 0, PER - 1), h = pick(q, e); if (st.iso) iso(st.iso); else if (h && h !== "solar") iso(h); });
     // operation strip: one row per appliance on the same time axis
     const rows = [...ids].reverse().concat(sol ? [MLData.SOLAR] : []);
@@ -1471,11 +1122,10 @@ const MLExplorer = (() => {
       L.s.append(os); }
     const gE = S.kwh(d0.gross, day), nE = S.kwh(d0.net, day);
     function panel() {
-      let mxd = 0; for (let q = 0; q < PER; q++) { let s = 0; ids.forEach(a => s += d0.wh[a.id][day * PER + q]); if (sol) s -= d0.solar[day * PER + q]; mxd = Math.max(mxd, Math.abs(s - d0.net[day * PER + q])); }
       const I = st.iso, iv = I && v[I], on = I && iv.filter(x => x > Math.max(0.05, Math.max(...iv) * 0.15)).length;
-      sb.innerHTML = `<div class="grp cols"><span>Estimated contribution</span><span>kWh</span><span>Share</span></div><div class="lys">${[...ids].reverse().map(a => { const e = S.kwh(d0.wh[a.id], day), off = st.hidden.has(a.id); return `<div class="ly-r${off ? " off" : ""}${I === a.id ? " on" : ""}"><button type="button" class="sw" data-t="${a.id}" aria-pressed="${!off}" aria-label="Show ${a.name}" style="--c:${a.color}"></button><button type="button" class="nm" data-i="${a.id}" aria-pressed="${I === a.id}">${a.name}</button><b>${f1(e)}</b><b>${Math.round(e / gE * 100)}%</b></div>`; }).join("")}</div>
-        <div class="grp">${I ? MLData.app(I).name : "Reconciliation"}</div>${I ? row("Highest demand", `${kwT(Math.max(...iv))} at ${S.hhmm(iv.indexOf(Math.max(...iv)))}`) + row("Time in operation", S.dur(on)) + `<p class="note">Select it again to restore the full breakdown.</p>`
-          : `${row("Sum of components", f1(gE) + " kWh")}${sol ? row("Less solar generation", `−${f1(S.kwh(d0.solar, day))} kWh`) : ""}${row(sol ? "Net meter consumption" : "Metered consumption", f1(nE).replace("-", "−") + " kWh")}${row("Largest interval difference", (mxd * KW).toFixed(3) + " kW")}<p class="note">Component loads are simulated for this demonstration. They illustrate the output format and are not model predictions.</p>`}`;
+      sb.innerHTML = `<div class="grp cols"><span>Appliance</span><span>kWh</span><span>Share</span></div><div class="lys">${[...ids].reverse().map(a => { const e = S.kwh(d0.wh[a.id], day), off = st.hidden.has(a.id), idle = e < 0.05; return `<div class="ly-r${off || idle ? " off" : ""}${I === a.id ? " on" : ""}"><button type="button" class="sw" data-t="${a.id}" aria-pressed="${!off}" aria-label="Show ${a.name}" style="--c:${a.color}"></button><button type="button" class="nm" data-i="${a.id}" aria-pressed="${I === a.id}"${idle ? " disabled" : ""}>${a.name}</button><b>${idle ? "0" : f1(e)}</b><b>${idle ? "Off" : Math.round(e / gE * 100) + "%"}</b></div>`; }).join("")}</div>
+        <div class="grp">${I ? MLData.app(I).name : "Total"}</div>${I ? row("Highest use", `${kwT(Math.max(...iv))} at ${S.hhmm(iv.indexOf(Math.max(...iv)))}`) + row("Time running", S.dur(on)) + `<p class="note">Click it again to see everything.</p>`
+          : sol ? row("Used in the home", f1(gE) + " kWh") + row(`<i class="sq" style="background:${MLData.SOLAR.color}"></i>Solar generation`, `−${f1(S.kwh(d0.solar, day))} kWh`) + row("Meter total", f1(nE).replace("-", "−") + " kWh") : row("Meter total", f1(nE) + " kWh")}`;
       sb.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => tog(b.dataset.t))); sb.querySelectorAll("[data-i]").forEach(b => { b.addEventListener("click", () => { st.hidden.delete(b.dataset.i); iso(b.dataset.i); }); b.addEventListener("mouseenter", () => { hov = b.dataset.i; tone(); }); b.addEventListener("mouseleave", () => { hov = null; tone(); }); });
     }
     put(cur); tone(); labels(); panel(); strip();
@@ -1488,111 +1138,86 @@ const MLExplorer = (() => {
     };
   }
 
-  /* ---------- Stage 5: appliance intelligence ---------- */
+  /* ---------- Stage 5: one appliance over the year ---------- */
   function stageAttributes(viz, sb) {
-    const d0 = D(), ids = MLEngines.apps(d0).concat(d0.solar ? ["solar"] : []); if (!ids.includes(st.app)) st.app = ids[0];
-    const nm = (a) => a === "hvac" ? "HVAC" : MLData.app(a).name, a = st.app, both = st.mode === "compare", showNet = !both && st.view === "net";
-    const lg = (id) => V.legend(id === "net" ? [{ stops: V.RAMP, title: "Meter signal, kW", neg: !!d0.solar }] : id === "hvac" ? [["cool", "Cooling, kW"], ["heat", "Heating, kW"]].filter(([z]) => S.present(d0).includes(z)).map(([z, title]) => ({ stops: V.appRamp(MLData.app(z).color), title })) : [{ stops: V.appRamp(MLData.app(id).color), title: nm(id) + ", kW" }]);
-    viz.innerHTML = `<div class="yr"><div class="dy-t"><div class="tg" role="group" aria-label="Appliance">${ids.map(z => `<button type="button" data-a="${z}" aria-pressed="${z === a}"><i style="background:${z === "hvac" ? MLEngines.colorOf("hvac", d0) : MLData.app(z).color}"></i>${nm(z)}</button>`).join("")}</div><span class="mx-sp"></span>${both ? "" : `<div class="tg" role="group" aria-label="Signal"><button type="button" data-v="net" aria-pressed="${showNet}">Meter signal</button><button type="button" data-v="app" aria-pressed="${!showNet}">Appliance estimate</button></div>`}<div class="tg" role="group" aria-label="Layout"><button type="button" data-m="single" aria-pressed="${!both}">Single</button><button type="button" data-m="compare" aria-pressed="${both}">Comparison</button></div></div>
-      <div class="hms${both ? " two" : ""}">${both ? `<div><div class="cm-t"><b>Meter signal</b></div><div class="hmr"><div class="hm-host"></div>${lg("net")}</div></div><div><div class="cm-t"><b>${nm(a)}, estimated</b></div><div class="hmr"><div class="hm-host"></div>${lg(a)}</div></div>` : `<div class="hmr"><div class="hm-host"></div>${lg(showNet ? "net" : a)}</div>`}</div></div>`;
-    viz.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { st.app = b.dataset.a; st.view = "app"; render(false); }));
-    viz.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => { st.view = b.dataset.v; render(false); })); viz.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { st.mode = b.dataset.m; render(false); }));
+    const d0 = D(), ids = MLData.APPS.map(a => a.id).filter(id => id !== "other" && S.present(d0).includes(id)).concat(d0.solar ? ["solar"] : []); if (!ids.includes(st.app)) st.app = ids[0];
+    const a = st.app, A = MLData.app(a), both = st.mode === "compare";
+    const lg = (id) => V.legend([id === "net" ? { stops: V.RAMP, title: "Meter total, kW", neg: !!d0.solar } : { stops: V.appRamp(A.color), title: A.name + ", kW", max: V.maxOf(id) }]);
+    viz.innerHTML = `<div class="yr"><div class="dy-t"><div class="chs" role="group" aria-label="Appliance">${ids.map(z => `<button type="button" data-a="${z}" aria-pressed="${z === a}"><i class="sq" style="background:${MLData.app(z).color}"></i>${MLData.app(z).name}</button>`).join("")}</div><button type="button" class="mb" id="mx-both" aria-pressed="${both}">${both ? "Hide meter total" : "Show next to meter total"}</button></div>
+      <div class="hms${both ? " two" : ""}">${both ? `<div><div class="cm-t"><b>Meter total</b></div><div class="hmr"><div class="hm-host"></div>${lg("net")}</div></div><div><div class="cm-t"><b>${A.name}</b></div><div class="hmr"><div class="hm-host"></div>${lg(a)}</div></div>` : `<div class="hmr"><div class="hm-host"></div>${lg(a)}</div>`}</div></div>`;
+    viz.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { st.app = b.dataset.a; render(); q$(`[data-a="${st.app}"]`).focus({ preventScroll: true }); }));
+    $("#mx-both", viz).addEventListener("click", () => { st.mode = both ? "single" : "compare"; render(); q$("#mx-both").focus({ preventScroll: true }); });
     const hosts = viz.querySelectorAll(".hm-host"), hs = [], ap = S.at(d0, a);
-    const tipX = (i) => `<table class="tt"><tr><td>Meter signal</td><td>${(d0.net[i] * KW).toFixed(2).replace("-", "−")} kW</td></tr><tr class="on"><td>${nm(a)}</td><td>${(ap[i] * KW).toFixed(2)} kW</td></tr></table>`;
-    const mk = (h, id, extra) => { const z = V.AnnualHeatmap(h, { shade: V.shader(d0, id), sel: st.day, k: k(), label: `Annual heatmap, ${id === "net" ? "meter signal" : nm(id)}`, ...extra, onHover: (i, e) => { hs.forEach(o => o !== z && o.hover(i)); heatTip(d0, i, e, tipX); }, onSelect: (d) => { st.day = d; st.ev = null; hs.forEach(o => o.select(d)); q$("#mx-date").textContent = dateY(d); dayRow(); } }); hs.push(z); return z; };
-    if (both) { mk(hosts[0], "net"); mk(hosts[1], a); } else mk(hosts[0], showNet ? "net" : a);
-    ctx.heat = hs[0]; const H = hs[hs.length - 1];
-    let html = "", mini = null; const pct = (x) => Math.round(x * 100) + "%";
+    const tipX = (i) => `<table class="tt"><tr class="on"><td>${A.name}</td><td>${(ap[i] * KW).toFixed(2)} kW</td></tr><tr><td>Meter total</td><td>${(d0.net[i] * KW).toFixed(2).replace("-", "−")} kW</td></tr></table>`;
+    const mk = (h, id) => { const z = V.AnnualHeatmap(h, { shade: V.shader(d0, id), sel: st.day, k: k(), label: `Annual heatmap, ${id === "net" ? "meter total" : A.name}`, onHover: (i, e) => { hs.forEach(o => o !== z && o.hover(i)); heatTip(d0, i, e, tipX); }, onSelect: (d) => { st.day = d; st.ev = null; hs.forEach(o => o.select(d)); q$("#mx-date").textContent = dateY(d); } }); hs.push(z); return z; };
+    if (both) mk(hosts[0], "net"); const H = mk(hosts[both ? 1 : 0], a); ctx.heat = hs[0];
+
+    const e = S.kwh(ap, 0, DAYS), tot = S.kwh(d0.gross, 0, DAYS), used = row("Used in the year", n0(e) + " kWh"), share = row("Share of the home's use", Math.round(e / tot * 100) + "%"), perDay = (x, y) => S.kwh(ap, x, y) / (y - x), jja = perDay(151, 243), win = (S.kwh(ap, 0, 59) + S.kwh(ap, 334, DAYS)) / 90;
+    let p = "", html = "", mini = (h) => prof(h, [["Use by hour of day", S.profile24(d0, a), A.color]]);
     if (a === "ev") {
-      const A = S.evAttr(d0), first = A.first > 1;
-      if (!showNet) { if (first) H.mark(A.first, `First charging session, ${S.dLong(A.first).split(" ").slice(1).join(" ")}`); if (A.changed) H.mark(A.changed.d, `Charging window changes, ${S.dLong(A.changed.d).split(" ").slice(1).join(" ")}`); }
-      html = `<div class="grp">Detected attributes</div>${row("Charging events", A.S.length)}${row("Charging power", f1(A.kw) + " kW")}${row("Charger type", A.type)}${row("Average session", S.dur(A.dur))}${row("Charging frequency", f1(A.freq) + " per week")}${row("Estimated energy", Math.round(A.e).toLocaleString("en-US") + " kWh")}<div class="grp">Charging behavior</div>${row("Typical window", A.win)}${A.changed ? row("Previous window", A.winBefore) + row("On-peak share", `${pct(A.changed.x)} → ${pct(A.changed.y)}`) : row("On-peak share", pct(A.peak)) + row("Change in behavior", "None observed")}`;
-      mini = (h) => A.changed ? prof(h, [["Before change", S.profile24(d0, "ev", A.first, A.changed.d), V.GRAY], ["After change", S.profile24(d0, "ev", A.changed.d), MLData.app("ev").color]]) : prof(h, [["Share of energy by hour", S.profile24(d0, "ev"), MLData.app("ev").color]]);
-    } else if (a === "hvac") {
-      const A = S.hvacAttr(d0), C = A.cool, Q = A.heat, c = A.cmp, chg = c && Math.abs(c.pct) >= 0.1;
-      if (chg && !showNet && d0.id === "cooling") H.mark(c.mid, "Comparison point for similar-weather days");
-      html = `<div class="grp">Detected attributes</div>${C ? row("Cooling energy", Math.round(C.kwh).toLocaleString("en-US") + " kWh") : ""}${Q ? row("Heating energy", Math.round(Q.kwh).toLocaleString("en-US") + " kWh") : ""}${row("Operating power", [C && f1(C.kw) + " kW cooling", Q && f1(Q.kw) + " kW heating"].filter(Boolean).join(", "))}${row("Operating time", [C && f1(C.hours) + " h", Q && f1(Q.hours) + " h"].filter(Boolean).join(" / ") + " per day in use")}<div class="grp">Weather response</div>${C ? row("Cooling, per °F warmer", `+${f1(C.fit.b)} kWh/day`) : ""}${Q ? row("Heating, per °F colder", `+${f1(-Q.fit.b)} kWh/day`) : ""}${c ? row("Late vs. early season, similar weather", `${c.pct > 0 ? "+" : "−"}${Math.abs(Math.round(c.pct * 100))}%`) + row("Potential inefficiency", chg && c.pct > 0 ? "Review suggested" : "None indicated") : ""}`;
-      mini = (h) => scatter(h, A);
+      const E = S.evAttr(d0), c = E.changed;
+      if (E.first > 1) H.mark(E.first, `First charge at home, ${dm(E.first)}`); if (c) H.mark(c.d, `Charging time changes, ${dm(c.d)}`);
+      p = `Each line is a charging session.${E.first > 1 ? ` The first one is on ${dm(E.first)}.` : ""}${c ? ` From ${dm(c.d)}, it usually runs ${E.win} instead of ${E.winBefore}.` : ""}`;
+      html = used + row("Charging sessions", E.S.length) + row("Average session", S.dur(E.dur)) + row("Charging power", f1(E.kw) + " kW") + row("Usual time", E.win);
+      if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
+    } else if (a === "cool" || a === "heat") {
+      const Z = S.hvacAttr(d0), M = Z[a], c = a === "cool" && Z.cmp && Z.cmp.pct >= 0.1 ? Z.cmp : null, warm = a === "cool";
+      p = `${warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside."}${c ? ` From late July it used ${Math.round(c.pct * 100)}% more than on earlier days with similar weather, which can mean the unit needs service.` : ""}`;
+      html = used + share + (M ? row("Power when running", f1(M.kw) + " kW") + row("Hours per day in season", f1(M.hours)) + row(`Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
+      mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
-      const A = S.whAttr(d0);
-      html = `<div class="grp">Detected attributes</div>${row("Estimated demand", f1(A.kw) + " kW")}${row("Typical heating time", S.dur(Math.round(A.dur * 3) / 3))}${row("Main heating events", f1(A.n) + " per day in use")}${row("Equipment type", "Thermostat")}${row("Estimated energy", Math.round(A.kwh).toLocaleString("en-US") + " kWh")}<div class="grp">Recurrence</div>${row("Morning, typically", `${S.hhmm(A.am)}, ${pct(A.amDays)} of days`)}${row("Evening, typically", `${S.hhmm(A.pm)}, ${pct(A.pmDays)} of days`)}${row("Short standby events", A.standby.toLocaleString("en-US"))}`;
-      mini = (h) => prof(h, [["Share of energy by hour", S.profile24(d0, "wh"), MLData.app("wh").color]]);
+      const W = S.whAttr(d0);
+      p = "The tank reheats in short bursts, mostly in the morning and evening.";
+      html = used + share + row("Power when heating", f1(W.kw) + " kW") + row("Usual morning start", S.hhmm(W.am)) + row("Usual evening start", S.hhmm(W.pm));
     } else if (a === "pool") {
-      const A = S.poolAttr(d0);
-      html = `<div class="grp">Detected attributes</div>${row("Operating power", f1(A.kw) + " kW")}${row("Pump type", "Single speed")}${row("Runs per day", f1(A.runs))}${row("Typical start", S.hhmm(A.start))}${row("Estimated energy", Math.round(A.kwh).toLocaleString("en-US") + " kWh")}<div class="grp">Seasonal schedule</div>${row("June to August", f1(A.summer) + " h per day")}${row("January to February", f1(A.winter) + " h per day")}`;
-      mini = (h) => prof(h, [["Share of energy by hour", S.profile24(d0, "pool"), MLData.app("pool").color]]);
-    } else {
-      const A = S.solarAttr(d0);
-      html = `<div class="grp">Detected attributes</div>${row("Highest output", f1(A.peak) + " kW")}${row("Estimated generation", Math.round(A.kwh).toLocaleString("en-US") + " kWh")}<div class="grp">Interaction with the grid</div>${row("Used in the home", `${Math.round(A.self).toLocaleString("en-US")} kWh, ${pct(A.self / A.kwh)}`)}${row("Exported", `${Math.round(A.exp).toLocaleString("en-US")} kWh, ${pct(A.exp / A.kwh)}`)}${row("Days with net export", A.expDays)}`;
-      mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), MLData.SOLAR.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
+      const O = S.poolAttr(d0), closed = S.kwh(ap, 0, 59) < 1;
+      p = closed ? "The pump runs on a daily schedule while the pool is open and is off in winter." : "The pump runs on a daily schedule, with longer hours in summer.";
+      html = used + share + row("Power when running", f1(O.kw) + " kW") + row("Usual start", S.hhmm(O.start)) + row("Hours per day in summer", f1(O.summer));
+    } else if (a === "solar") {
+      const O = S.solarAttr(d0);
+      p = "The panels generate during daylight. What the home does not use goes back to the grid.";
+      html = row("Generated in the year", n0(O.kwh) + " kWh") + row("Used in the home", `${n0(O.self)} kWh`) + row("Sent to the grid", `${n0(O.exp)} kWh`) + row("Highest output", f1(O.peak) + " kW");
+      mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), A.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
+    } else if (a === "ao") {
+      p = "This is power the home uses all the time, such as routers, clocks and devices on standby.";
+      html = used + share + row("Average power", Math.round(e / DAYS / 24 * 1000) + " W"); mini = null;
+    } else if (a === "ref") {
+      p = "The refrigerator cycles on and off all day, every day.";
+      html = used + share + row("Average power", Math.round(e / DAYS / 24 * 1000) + " W") + row("Per day in summer", jja.toFixed(2) + " kWh") + row("Per day in winter", win.toFixed(2) + " kWh");
+    } else if (a === "light") {
+      p = "Lights are on in the morning and evening, and for longer in winter.";
+      html = used + share + row("Per day in summer", jja.toFixed(2) + " kWh") + row("Per day in winter", win.toFixed(2) + " kWh");
     }
-    sb.innerHTML = `${html}<div class="mini"></div><div class="r" id="mx-dr"></div><p class="note">Derived after detection, computed from simulated loads.${PORTAL ? ' <button type="button" class="lk" id="mx-attr">Appliance &amp; DER Attributes model</button>' : ""}</p>`;
-    const dayRow = () => { $("#mx-dr", sb).innerHTML = `<span>${S.dLong(st.day)}</span><b>${f1(S.kwh(ap, st.day))} kWh</b>`; }; dayRow();
-    if (PORTAL) $("#mx-attr", sb).addEventListener("click", () => openModel("attr")); mini($(".mini", sb));
+    q$(".side-h h2").textContent = `${A.name} over the year`; q$(".side-h p").textContent = p;
+    sb.innerHTML = `${html}${mini ? '<div class="mini"></div>' : ""}`; if (mini) mini($(".mini", sb));
   }
   const miniKey = (h, l) => h.insertAdjacentHTML("beforeend", `<div class="mk">${l.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div><div class="mc"></div>`);
   function prof(h, series) {
-    miniKey(h, series.map(s => [s[0], s[2]])); const mx = Math.max(...series.flatMap(s => s[1])), F = V.Frame($(".mc", h), { y1: Math.max(0.1, Math.ceil(mx * 20) / 20), tick: mx > 0.25 ? 0.2 : 0.1, n: 24, hours: false, k: k(), t: 6, m: { l: 36 * k(), r: 4 }, fy: v => Math.round(v * 100) + "%", label: "24-hour profile" });
+    miniKey(h, series.map(s => [s[0], s[2]])); const mx = Math.max(...series.flatMap(s => s[1])), F = V.Frame($(".mc", h), { y1: Math.max(0.1, Math.ceil(mx * 20) / 20), tick: mx > 0.25 ? 0.2 : 0.1, n: 24, hours: false, k: k(), t: Math.round(10 * k()), m: { l: 36 * k(), r: 4 }, fy: v => Math.round(v * 100) + "%", label: "24-hour profile" });
     [0, 6, 12, 18, 24].forEach(t => T(F.grid, F.x(t), F.M.t + F.h + 16 * k(), V.clock(t), "", t === 0 ? "start" : t === 24 ? "end" : "middle"));
     series.forEach(([, v, c]) => { G("path", { d: V.bandPath(v.map(() => 0), v, F.x, F.y), fill: c, opacity: series.length > 1 ? 0.4 : 0.6 }, F.body); G("path", { d: V.stepPath(v, F.x, F.y), fill: "none", stroke: V.lineOf(c), "stroke-width": 1.5 }, F.body); });
     F.hover(q => ({ html: `<b class="mono">${V.clock(q)}</b>${series.map(s => `<div>${series.length > 1 ? s[0] + ": " : ""}${(s[1][q] * 100).toFixed(1)}%</div>`).join("")}` }));
   }
-  function scatter(h, A) {
-    const cc = MLData.app("cool").color, hc = MLData.app("heat").color, pts = A.pts.filter(p => !p.away), hv = A.heat, split = A.cmp && Math.abs(A.cmp.pct) >= 0.1 && !hv, y = (p) => p.c + p.h, mx = Math.max(...pts.map(y)), t0 = Math.floor(Math.min(...pts.map(p => p.t)) / 10) * 10, t1 = Math.ceil(Math.max(...pts.map(p => p.t)) / 10) * 10;
-    miniKey(h, split ? [["Before 28 Jul", V.GRAY], ["After 28 Jul", cc]] : [["Cooling days", cc], ...(hv ? [["Heating days", hc]] : [])]);
-    const F = V.Frame($(".mc", h), { y1: Math.ceil(mx / 20) * 20, tick: mx > 100 ? 50 : 20, n: t1 - t0, hours: false, k: k(), t: 6, m: { l: 36 * k(), r: 6 }, label: "Daily energy against mean outdoor temperature" });
+  function scatter(h, all, id) {
+    const c = MLData.app(id).color, y = (p) => id === "cool" ? p.c : p.h, pts = all.filter(p => !p.away && y(p) > 0.5), mx = Math.max(...pts.map(y)), t0 = Math.floor(Math.min(...pts.map(p => p.t)) / 10) * 10, t1 = Math.ceil(Math.max(...pts.map(p => p.t)) / 10) * 10;
+    miniKey(h, [["kWh per day, by outdoor temperature", c]]);
+    const F = V.Frame($(".mc", h), { y1: Math.ceil(mx / 20) * 20, tick: mx > 100 ? 50 : 20, n: t1 - t0, hours: false, k: k(), t: Math.round(10 * k()), m: { l: 36 * k(), r: 6 }, label: "Daily energy against mean outdoor temperature" });
     for (let t = t0; t <= t1; t += 20) T(F.grid, F.x(t - t0), F.M.t + F.h + 16 * k(), t + "°F", "", t === t0 ? "start" : t === t1 ? "end" : "middle");
-    pts.forEach(p => { if (y(p) < 0.5) return; const c = G("circle", { cx: F.x(p.t - t0), cy: F.y(y(p)), r: 2.6, fill: split ? (p.d < A.cmp.mid ? V.GRAY : cc) : p.c > p.h ? cc : hc, opacity: 0.72 }, F.body); hoverable(c, `<b>${S.dLong(p.d)}</b><div>${Math.round(p.t)}°F mean, ${f1(y(p))} kWh</div>`); });
+    pts.forEach(p => hoverable(G("circle", { cx: F.x(p.t - t0), cy: F.y(y(p)), r: 2.6, fill: c, opacity: 0.72 }, F.body), `<b>${S.dLong(p.d)}</b><div>${Math.round(p.t)}°F, ${f1(y(p))} kWh</div>`));
   }
 
-  /* ---------- Stage 6: engine connections ---------- */
-  function stageEngines(viz, sb) {
-    const d0 = D(), apps = MLEngines.apps(d0); let a = apps.includes(st.app) ? st.app : apps[0]; const E = MLEngines.LIST.find(x => x.id === st.eng), col = MLEngines.colorOf(a, d0);
-    viz.innerHTML = `<div class="en"><div class="en-src"><span class="cap">Context</span><b>${d0.premise.code}</b><div class="tg" role="group" aria-label="Appliance">${apps.map(z => `<button type="button" data-a="${z}" aria-pressed="${z === a}"><i style="background:${MLEngines.colorOf(z, d0)}"></i>${z === "hvac" ? "HVAC" : MLData.app(z).name}</button>`).join("")}</div></div>
-      <svg class="en-w" aria-hidden="true"></svg><div class="en-l" role="tablist" aria-label="Engines">${MLEngines.LIST.map(x => `<button type="button" role="tab" data-e="${x.id}" aria-selected="${x.id === st.eng}"><b>${x.name}</b><span>${x.q}</span></button>`).join("")}</div>
-      <div class="en-h"><h3></h3><div class="en-c"></div></div><div class="en-v"></div></div>`;
-    viz.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { st.app = b.dataset.a; render(false); })); viz.querySelectorAll("[data-e]").forEach(b => b.addEventListener("click", () => { st.eng = b.dataset.e; render(false); q$(`[data-e="${st.eng}"]`).focus({ preventScroll: true }); }));
-    { const w = $(".en-w", viz), b = w.getBoundingClientRect(), W = b.width, H = b.height, x0 = 24; w.setAttribute("viewBox", `0 0 ${W} ${H}`); MLEngines.LIST.forEach((x, i) => { const cx = (i + 0.5) * W / 6, on = x.id === st.eng; G("path", { d: `M${x0},0V${H / 2}H${cx}V${H}`, fill: "none", stroke: on ? V.lineOf(col) : "#cfd4da", "stroke-width": on ? 2 : 1 }, w); }); const on = w.querySelector('[stroke-width="2"]'); w.append(on); }
-    const body = el("div", { class: "side-e" }); sb.append(body);
-    MLEngines.draw(st.eng, { D: d0, app: a, day: st.day, k: k(), chart: $(".en-v", viz), side: body, ctl: $(".en-c", viz), title: $(".en-h h3", viz) });
-    const links = el("div", { class: "en-lk" }, `<span class="ref">Illustrative reference experience</span>${PORTAL ? `<button type="button" class="mb" id="mx-eng">Open ${esc(NODES[E.node].name)}</button><button type="button" class="mb" id="mx-uc">Use case: ${esc(USE_CASES.find(u => u.id === E.uc).short)}</button>` : ""}`); sb.append(links);
-    if (!PORTAL) return;
-    $("#mx-eng", links).addEventListener("click", () => openEngine(E.node, `${d0.premise.code}, ${d0.premise.name} · ${MLEngines.nameOf(a)}`));
-    $("#mx-uc", links).addEventListener("click", () => { close(); if (document.body.classList.contains("plat-full")) $("#full-btn").click(); openUC(E.uc); });
-  }
-
-  /* ---------- drawer: specification, method, interval data ---------- */
-  function drawer(tab) {
-    const d = q$("#mx-drawer"); if (!tab) { if (!d.hidden) { d.hidden = true; q$("#mx-spec").focus({ preventScroll: true }); } return; }
+  /* ---------- the day's readings as a table ---------- */
+  function table(show) {
+    const d = q$("#mx-drawer"); if (!show) { d.hidden = true; return; }
+    const d0 = D(), i0 = st.day * PER;
     d.hidden = false;
-    d.innerHTML = `<div class="dr-h"><div class="tg" role="group" aria-label="Section">${[["spec", "Specification"], ["method", "Method and provenance"], ["data", "Interval data"]].map(([i, n]) => `<button type="button" data-d="${i}" aria-pressed="${i === tab}">${n}</button>`).join("")}</div><button type="button" class="mb" id="dr-x">Close</button></div><div class="dr-b"></div>`;
-    d.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => drawer(b.dataset.d))); $("#dr-x", d).addEventListener("click", () => drawer(null)); const b = $(".dr-b", d);
-    if (tab === "spec") {
-      const M = DISAGG_SPEC, n = NODES["m-disagg"];
-      b.innerHTML = `<h3>${esc(n.name)}</h3><p>${esc(n.desc)}</p><div class="grp">Key capabilities</div><ul>${M.caps.map(c => `<li>${esc(c)}</li>`).join("")}</ul><div class="grp">Data inputs</div><ul>${M.inputs.map(c => `<li>${esc(c)}</li>`).join("")}</ul><div class="grp">Output</div><p>${esc(M.out)}</p><div class="grp">Sub-models</div><table class="ct"><thead><tr><th>Model</th><th>Mode</th><th>Status</th></tr></thead><tbody>${M.subs.map(([x, y, z]) => `<tr><td>${esc(x)}</td><td>${esc(y)}</td><td>${z ? "Available" : "Roadmap"}</td></tr>`).join("")}</tbody></table>`;
-      b.append(jsonBlock(M.json));
-    } else if (tab === "method") {
-      b.innerHTML = `<h3>What is shown here</h3><table class="ct prov"><tbody>
-        <tr><td>Observable signal characteristics</td><td>Stage 3. Background, incremental demand, timing, duration, variation, taper and recurrence. Measured on the meter signal with simple arithmetic, for explanation.</td></tr>
-        <tr><td>Model inputs</td><td>The documented datasets: ${DISAGG_SPEC.inputs.map(x => esc(x.replace(" (opt.)", " (optional)"))).join(", ")}. The characteristics in stage 3 are not presented as model features.</td></tr>
-        <tr><td>Learned internal representations</td><td>Proprietary to Bidgely and not shown or implied.</td></tr>
-        <tr><td>Derived attributes</td><td>Stage 5. Computed after an appliance has been identified, following the categories of the Appliance &amp; DER Attributes model.</td></tr></tbody></table>
-        <div class="grp">Demonstration data</div><p>Four synthetic premises, calendar year 2025, generated with fixed random seeds. Thermostats, water tanks, vehicle charging, schedules, occupancy and weather are simulated in continuous time, then metered into 15-minute intervals. Appliance values are the simulated loads, not Bidgely model predictions or validated ground truth.</p>
-        <div class="grp">Measurement rules</div><ul><li>Background demand: median of the four intervals before and after the event, joined by a straight line.</li><li>Incremental demand: median height above background during the event's steady portion.</li><li>Comparable events: periods in the preceding 30 days within about 30% of the same height above background and of similar duration. Events under two hours must also start within 2.5 hours of the same time of day.</li><li>Similar-weather comparison: cooling days grouped into 2°F bins by mean temperature, before and after 28 July. Differences under 10% are reported as none indicated.</li><li>Charger type: L2 at or above 3.5 kW, otherwise L1.</li></ul>
-        <div class="grp">Color scale</div><p>Every heatmap uses the same transformation for every premise and appliance: position on the scale is the square root of demand divided by ${V.VMAX} kW, limited at ${V.VMAX} kW. This keeps low demand visible without flattening peaks. The meter signal runs from yellow through red to purple. Each appliance runs from a pale tint through its own color to a darker shade of it, so darker always means more demand. Net export uses a separate green scale, and intervals without data are gray.</p>
-        <div class="grp">Rates and engine examples</div><p>${S.RATE.label}. All engine examples are illustrative reference experiences.</p>`;
-    } else {
-      const d0 = D(), i0 = st.day * PER, ap = MLData.APPS.filter(a => S.kwh(d0.wh[a.id], st.day) > 0.05), early = st.stage < 3, head = ["Start", "Meter kW", ...(early ? [] : [...ap.map(a => a.name), ...(d0.solar ? ["Solar"] : [])]), "°F"];
-      const rows = Array.from({ length: PER }, (_, q) => { const i = i0 + q, m = d0.missing[i], z = (x) => m ? "" : (x * KW).toFixed(3); return [S.hhmm(q), z(d0.net[i]), ...(early ? [] : [...ap.map(a => z(d0.wh[a.id][i])), ...(d0.solar ? [z(d0.solar[i])] : [])]), d0.temp[i].toFixed(0)]; });
-      b.innerHTML = `<h3>${dateY(st.day)}</h3><p>${d0.premise.code}. Interval-average kW. <button type="button" class="lk" id="dr-c">Copy as CSV</button></p><div class="dt"><table class="ct"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-      $("#dr-c", b).addEventListener("click", (e) => { const t = e.currentTarget, done = () => { t.textContent = "Copied"; setTimeout(() => t.textContent = "Copy as CSV", 1400); }; try { navigator.clipboard.writeText([head, ...rows].map(r => r.join(",")).join("\n")).then(done, () => { t.textContent = "Copy not available here"; }); } catch (_) { t.textContent = "Copy not available here"; } });
-    }
-    $("#dr-x", d).focus({ preventScroll: true });
+    d.innerHTML = `<div class="dr-h"><h3>${dateY(st.day)}</h3><button type="button" class="mb" id="dr-x">Close</button></div><div class="dr-b"><table class="ct"><thead><tr><th>Time</th><th>Average kW</th><th>Outdoor °F</th></tr></thead><tbody>${Array.from({ length: PER }, (_, q) => `<tr><td>${S.hhmm(q)}</td><td>${d0.missing[i0 + q] ? "No reading" : (d0.net[i0 + q] * KW).toFixed(2).replace("-", "−")}</td><td>${d0.temp[i0 + q].toFixed(0)}</td></tr>`).join("")}</tbody></table></div>`;
+    $("#dr-x", d).addEventListener("click", () => table(false)); $("#dr-x", d).focus({ preventScroll: true });
   }
-  return { open, close, isOpen: () => !!root && !root.hidden, state: st, go, setPremise, setDay, present };
+  return { open, state: st, go, setPremise, setDay };
 })();
 
 /* ---------- start: the page is the explorer ---------- */
-MLExplorer.open(0);
+MLExplorer.open();
 
 })();</script></body></html>

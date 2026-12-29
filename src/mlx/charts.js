@@ -15,9 +15,11 @@ const MLViz = (() => {
   }
 
   /* Color transformation, documented in the specification drawer.
-     Fixed domain for every premise and view: position = (kW / 12) ^ 0.5, clamped at 12 kW. */
+     Position = (kW / top) ^ 0.5, clamped at the top: 12 kW for the meter, see TOP for appliances. */
   const VMAX = 12, GAMMA = 0.5;
-  const BASE = "#f0f2f6", RAMP = [BASE, "#fff0a8", "#ffd24a", "#ff9a2e", "#f4512c", "#c4166b", "#5b1187"], EXPORT = [BASE, "#c4f0dc", "#74dcb4", "#1fb795", "#078080", "#0b4a63"];
+  /* top of the scale for each appliance, so small loads such as lighting are visible */
+  const TOP = { ao: 1, ref: 0.6, light: 1, pool: 3, other: 4, wh: 6, cool: 6, solar: 8, heat: 10, ev: 10 }, maxOf = (id) => TOP[id] || VMAX;
+  const BASE = "#f0f2f6", RAMP = [BASE, "#fff0a8", "#ffd24a", "#ff9a2e", "#f4512c", "#c4166b", "#5b1187"], EXPORT = [BASE, "#cfe4fb", "#8dc0f5", "#3f8fe6", "#1b5cb8", "#0d2f70"];
   const MISSING = "#b4bcc8", INK = "#0a0f16", GRAY = "#6b7480";
   const hexOf = (a) => "#" + a.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("");
   const blend = (a, b, w) => { const x = hexRgb(a), y = hexRgb(b); return hexOf(x.map((v, i) => v + (y[i] - v) * w)); };
@@ -33,15 +35,14 @@ const MLViz = (() => {
     for (let i = 0; i < LN; i++) { const x = i / (LN - 1) * (S.length - 1), j = Math.min(S.length - 2, Math.floor(x)), f = x - j, c = S[j].map((v, q) => Math.round(v + (S[j + 1][q] - v) * f)); out[i] = 0xff000000 | c[2] << 16 | c[1] << 8 | c[0]; }
     return luts[k] = out;
   }
-  const pos = (kw) => Math.pow(clamp(Math.abs(kw) / VMAX, 0, 1), GAMMA);
+  const pos = (kw, top = VMAX) => Math.pow(clamp(Math.abs(kw) / top, 0, 1), GAMMA);
   const packed = (h) => { const c = hexRgb(h); return (0xff000000 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; };
   /* color functions: interval index -> packed RGBA */
-  const missP = packed(MISSING), ix = (kw) => (pos(kw) * (LN - 1)) | 0;
-  const shadeOne = (D, a, stops) => { const L = lut(stops), X = lut(EXPORT); return (i) => D.missing[i] ? missP : a[i] >= 0 ? L[ix(a[i] * KW)] : X[ix(a[i] * KW)]; };
+  const missP = packed(MISSING), ix = (kw, top) => (pos(kw, top) * (LN - 1)) | 0;
+  const shadeOne = (D, a, stops, top) => { const L = lut(stops), X = lut(EXPORT); return (i) => D.missing[i] ? missP : a[i] >= 0 ? L[ix(a[i] * KW, top)] : X[ix(a[i] * KW)]; };
   function shader(D, id) {
     if (id === "net" || id === "gross") return shadeOne(D, MLStats.at(D, id), RAMP);
-    if (id === "hvac") { const C = lut(appRamp(MLData.app("cool").color)), H = lut(appRamp(MLData.app("heat").color)), c = D.wh.cool, h = D.wh.heat; return (i) => D.missing[i] ? missP : c[i] >= h[i] ? C[ix(c[i] * KW)] : H[ix(h[i] * KW)]; }
-    return shadeOne(D, MLStats.at(D, id), appRamp(MLData.app(id).color));
+    return shadeOne(D, MLStats.at(D, id), appRamp(MLData.app(id).color), maxOf(id));
   }
   const css = (u) => `rgb(${u & 255},${u >> 8 & 255},${u >> 16 & 255})`;
   /* paint day rows × 96 columns straight to device pixels: no gaps, no interpolation */
@@ -113,11 +114,11 @@ const MLViz = (() => {
   }
 
   /* vertical color scale, drawn to the right of a heatmap, with ticks at their true positions.
-     items: [{ stops, title, neg }]; neg adds the net export scale below zero */
+     items: [{ stops, title, neg, max }]; neg adds the net export scale below zero */
   function legend(items) {
-    const ticks = [0, 1, 2, 4, 8, 12], grad = (a, dir) => `linear-gradient(${dir},${a.join(",")})`;
-    const seg = (a, neg) => `<span class="lg-seg${neg ? " neg" : ""}"><i style="background:${grad(a, neg ? "180deg" : "0deg")}"></i>${(neg ? [2, 8] : ticks).map(t => `<em style="top:${(neg ? pos(t) : 1 - pos(t)) * 100}%">${neg ? "−" + t : t === 12 ? "12+" : t}</em>`).join("")}</span>`;
-    return `<div class="lg">${items.map(z => `<div class="lg-b"><span class="lg-t">${z.title}</span>${seg(z.stops)}${z.neg ? seg(EXPORT, true) + '<span class="lg-t x">Export to grid</span>' : ""}</div>`).join("")}<span class="lg-m"><b style="background:${MISSING}"></b>No data</span></div>`;
+    const ticksOf = (m) => ({ 0.6: [0, 0.1, 0.3, 0.6], 1: [0, 0.1, 0.25, 0.5, 1], 3: [0, 0.5, 1, 2, 3], 4: [0, 0.5, 1, 2, 4], 6: [0, 1, 2, 4, 6], 8: [0, 1, 2, 4, 8], 10: [0, 1, 2, 4, 7, 10], 12: [0, 1, 2, 4, 8, 12] }[m]), grad = (a, dir) => `linear-gradient(${dir},${a.join(",")})`;
+    const seg = (a, neg, top = VMAX) => `<span class="lg-seg${neg ? " neg" : ""}"><i style="background:${grad(a, neg ? "180deg" : "0deg")}"></i>${(neg ? [2, 8] : ticksOf(top)).map(t => `<em style="top:${(neg ? pos(t) : 1 - pos(t, top)) * 100}%">${neg ? "−" + t : t === top ? t + "+" : t}</em>`).join("")}</span>`;
+    return `<div class="lg">${items.map(z => `<div class="lg-b"><span class="lg-t">${z.title}</span>${seg(z.stops, false, z.max)}${z.neg ? seg(EXPORT, true) + '<span class="lg-t x">Sent to the grid</span>' : ""}</div>`).join("")}<span class="lg-m"><b style="background:${MISSING}"></b>No data</span></div>`;
   }
 
   /* ---- DayChart: SVG chart on a shared 24-hour axis ---- */
@@ -151,7 +152,7 @@ const MLViz = (() => {
     cv.width = b.width * dpr; cv.height = b.height * dpr; cv.style.width = b.width + "px"; cv.style.height = b.height + "px"; stage.append(cv);
     const g = cv.getContext("2d"); g.scale(dpr, dpr); g.imageSmoothingEnabled = false;
     const L = (a, z, t) => a + (z - a) * t, seg = (t, a, z) => ease(clamp((t - a) / (z - a), 0, 1));
-    const C = cols.map(c => [c & 255, c >> 8 & 255, c >> 16 & 255]), fill = [41, 171, 226], base = y(0), n = vals.length;
+    const C = cols.map(c => [c & 255, c >> 8 & 255, c >> 16 & 255]), fill = [255, 176, 32], base = y(0), n = vals.length;
     const stop = animate(ms, (raw) => {
       const t = back ? 1 - raw : raw; g.clearRect(0, 0, b.width, b.height);
       const a = seg(t, 0.05, 0.62), R = { x: L(from.x, to.x, a), y: L(from.y, to.y, a), w: L(from.w, to.w, a), h: L(from.h, to.h, a) };
@@ -169,5 +170,5 @@ const MLViz = (() => {
     return stop;
   }
 
-  return { INK, GRAY, lineOf, animate, ease, reduced, RAMP, EXPORT, MISSING, VMAX, GAMMA, appRamp, shader, css, paint, pos, AnnualHeatmap, legend, Frame, stepPath, bandPath, niceMax, slice, morph, G, T, clock };
+  return { maxOf, INK, GRAY, lineOf, animate, ease, reduced, RAMP, EXPORT, MISSING, VMAX, GAMMA, appRamp, shader, css, paint, pos, AnnualHeatmap, legend, Frame, stepPath, bandPath, niceMax, slice, morph, G, T, clock };
 })();

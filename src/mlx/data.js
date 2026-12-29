@@ -12,7 +12,7 @@ const MLData = (() => {
   const doy = (m, day) => Math.round((Date.UTC(2025, m - 1, day) - T0) / 864e5);
   const isWE = (d) => { const w = date(d).getUTCDay(); return w === 0 || w === 6; };
 
-  // Stack order, bottom to top. Hue order validated for color-vision deficiency on the dark surface.
+  // Stack order, bottom to top.
   // Colors are the AWB design library values (Chart/Appliance/*), listed in AWB's stacking order.
   // AWB has no solar variable, so solar uses the Bidgely web appliance palette.
   const APPS = [
@@ -21,29 +21,31 @@ const MLData = (() => {
     { id: "ev",    name: "EV charging",       color: "#72ffb8" },
     { id: "pool",  name: "Pool pump",         color: "#ff6d9f" },
     { id: "wh",    name: "Water heating",     color: "#ff7a00" },
-    { id: "other", name: "Other consumption", color: "#606f89" },
+    { id: "light", name: "Lighting",          color: "#efef42" },
+    { id: "other", name: "Everything else",   color: "#606f89" },
     { id: "cool",  name: "Cooling",           color: "#009af8" },
-    { id: "heat",  name: "Space heating",     color: "#f83e16" },
+    { id: "heat",  name: "Heating",           color: "#f83e16" },
   ];
   const SOLAR = { id: "solar", name: "Solar generation", color: "#ffb84f" };
 
   const PREMISES = [
-    { id: "ev", code: "Premise 01", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
+    { id: "elec", code: "Premise 01", name: "All-electric home", desc: "Every appliance: heating, cooling, EV, solar, pool pump and more", seed: 2773,
+      lat: 41.5, wx: { mean: 51, amp: 23, diurnal: 15.5, front: 7 }, workday: [6.2, 7.9, 17.6, 22.6], wfh: 0.3, base: 0.2,
+      ac: { kw: 2.7, cap: 2.7, tau: 15, sp: 75 }, hp: { kw: 2.9, cap: 2.9, aux: 4.8, sp: 69 }, wh: { kw: 4.5, showers: 3 },
+      solar: { kwp: 6.2, inv: 5 }, pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
+      ev: { from: doy(3, 20), shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
+    { id: "ev", code: "Premise 02", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
       lat: 39, wx: { mean: 56, amp: 21.5, diurnal: 17, front: 6.2 }, workday: [6.4, 8.1, 17.9, 22.9], wfh: 0.16, base: 0.17,
       ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
       dryer: 2.6, vac: [[doy(3, 8), 7], [doy(8, 2), 9]] },
-    { id: "cooling", code: "Premise 02", name: "High summer cooling demand", desc: "Strong weather dependency and a scheduled pool pump", seed: 9219,
+    { id: "cooling", code: "Premise 03", name: "High summer cooling demand", desc: "Strong weather dependency and a scheduled pool pump", seed: 9219,
       lat: 32.5, wx: { mean: 69, amp: 20, diurnal: 21, front: 4.6 }, workday: [6.1, 7.7, 17.3, 22.4], wfh: 0.38, base: 0.26,
       ac: { kw: 4.7, cap: 2.95, tau: 11.5, sp: 75, degrade: [doy(7, 14), 0.24] }, gas: true, pool: { kw: 1.62 },
       dryer: 3.1, vac: [[doy(6, 18), 6], [doy(11, 25), 5]] },
-    { id: "solar", code: "Premise 03", name: "Solar household", desc: "Daytime generation, net exports and evening demand", seed: 6331,
+    { id: "solar", code: "Premise 04", name: "Solar household", desc: "Daytime generation, net exports and evening demand", seed: 6331,
       lat: 36, wx: { mean: 62, amp: 17.5, diurnal: 20, front: 5 }, workday: [6.6, 8.4, 17.6, 23.2], wfh: 0.2, base: 0.21,
       ac: { kw: 3.4, cap: 3, tau: 13, sp: 76 }, gas: true, wh: { kw: 4.4, showers: 3 }, solar: { kwp: 7.4, inv: 6 },
       dryer: 3.4, vac: [[doy(7, 9), 11]] },
-    { id: "elec", code: "Premise 04", name: "Electrified household", desc: "Heat pump, electric water heating and EV charging, overlapping", seed: 2773,
-      lat: 41.5, wx: { mean: 51, amp: 23, diurnal: 15.5, front: 7 }, workday: [6.2, 7.9, 17.6, 22.6], wfh: 0.3, base: 0.2,
-      ac: { kw: 2.7, cap: 2.7, tau: 15, sp: 75 }, hp: { kw: 2.9, cap: 2.9, aux: 4.8, sp: 69 }, wh: { kw: 4.5, showers: 3 },
-      ev: { from: -1, shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
   ];
 
   function simulate(p) {
@@ -205,6 +207,7 @@ const MLData = (() => {
       for (let d = 0; d < DAYS; d++) {
         water += (mean[d] - water) * 0.07; js = 0.7 * js + gauss() * 0.24; jl = 0.72 * jl + gauss() * 0.36;
         const warm = clamp((water - 50) / 36, 0, 1), S = [0, 9.9 - 1.9 * warm + js, Math.max(1.6, 3 + 4.9 * Math.pow(warm, 1.4) + jl)]; filt = filt > U(26, 44) ? 0 : filt + 1;
+        if (p.pool.open && (d < p.pool.open[0] || d >= p.pool.open[1])) continue;
         if (off > 0) { off--; continue; } if (r() < 0.012) off = Math.floor(U(1, 4));
         const st = S[1] * 60 + U(-6, 6), split = r() < 0.12 ? U(0.35, 0.65) : 2, rest = split < 1 ? U(45, 170) : 0, load = p.pool.kw * (1 - 0.0022 * filt + gauss() * 0.008);
         const cut = r() < 0.05 ? U(0.4, 0.8) : 1;
@@ -219,8 +222,9 @@ const MLData = (() => {
       const d = Math.floor(i / PER), h = (i % PER) / 4, a = awake(d, h), dark = sun[i] < 0.12;
       tv = 0.82 * tv + 0.18 * r();
       let o = 0;
-      if (a) o += 0.05 + tv * 0.17 + (dark ? 0.13 + 0.12 * r() : 0.02) + (h > 18 ? 0.09 : 0) + (occ[d].home && h > 9 && h < 17 && !occ[d].we ? 0.11 : 0);
-      else if (occ[d].away && dark && h > 18 && h < 22.7) o += 0.045;
+      if (a) kw.light[i] += dark ? 0.2 + 0.16 * r() : 0.02;
+      else if (occ[d].away && dark && h > 18 && h < 22.7) kw.light[i] += 0.045;
+      if (a) o += 0.05 + tv * 0.17 + (h > 18 ? 0.09 : 0) + (occ[d].home && h > 9 && h < 17 && !occ[d].we ? 0.11 : 0);
       kw.other[i] += o + Math.abs(gauss()) * 0.006;
       if (p.id !== "cooling" && temp[i] > 66 && r() < 0.24) kw.other[i] += 0.16; // dehumidifier
     }
