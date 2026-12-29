@@ -16,6 +16,20 @@ const MLExplorer = (() => {
     ["survey", "Customer surveys", "Customers tell us which appliances they have.", ["Hundreds of thousands of home profiles", "Collected in the utility's web portal", "Still growing"], "What is in the home"],
     ["records", "Utility records", "Utilities share what they already know about their customers' homes.", ["Known EVs and equipment lists", "Rebate and program participants", "Used to tune models for each territory"], "What is in the home"],
   ];
+  /* published accuracy, residential: webdocs "Disaggregation Technology". Each cell is value, or [value, plus or minus] in percent.
+     Order: precision, recall, accuracy, false positive rate, energy estimate (100 - MAPE), days of data */
+  const ACC = {
+    15: [["ao", "Always on", 100, 100, 100, "0%", [95, 2], 30], ["cool", "Cooling", [96, 2], [92, 4], [97, 2], "1%", [88, 5], 30], ["heat", "Heating", [94, 2], [90, 4], [95, 2], "2%", [82, 5], 30],
+      ["ev", "EV, Level 2 and 3", [85, 5], [92, 2], [98, 1], "Under 1%", [90, 5], 180], ["ev", "EV, Level 1", [65, 3], [75, 3], [92, 3], "Under 2%", [75, 5], 180], ["pool", "Pool pump", [88, 3], [92, 2], [96, 2], "Under 1%", [85, 5], 150],
+      ["wh", "Water heating", [90, 5], [85, 5], [92, 2], "3%", [85, 5], 200], ["solar", "Solar", 99, 98, 99, "0.1%", [87, 3], 90], ["light", "Lighting", 100, 100, 100, "0%", [75, 5], 30], ["ref", "Refrigeration", 99, 99, 99, "0%", [75, 5], 270]],
+    30: [["ao", "Always on", 100, 100, 100, "0%", [94, 2], 30], ["cool", "Cooling", [95, 2], [90, 2], [95, 2], "1%", [85, 5], 30], ["heat", "Heating", [93, 2], [89, 2], [94, 2], "2%", [80, 5], 30],
+      ["ev", "EV, Level 2 and 3", [82, 5], [90, 2], [97, 2], "0.75 to 1.25%", [85, 5], 180], ["ev", "EV, Level 1", [62, 3], [72, 3], [90, 3], "Under 2.5%", [72, 5], 180], ["pool", "Pool pump", [82, 3], [90, 3], [95, 2], "1 to 1.5%", [83, 5], 150],
+      ["wh", "Water heating", [88, 5], [85, 5], [90, 2], "3%", [80, 5], 200], ["solar", "Solar", 99, 98, 99, "0.1%", [85, 5], 90], ["light", "Lighting", 100, 100, 100, "0%", [73, 5], 30], ["ref", "Refrigeration", 99, 99, 99, "0%", [75, 5], 270]],
+    60: [["ao", "Always on", 100, 100, 100, "0%", [90, 2], 30], ["cool", "Cooling", [90, 5], [88, 5], [94, 2], "2%", [83, 5], 30], ["heat", "Heating", [88, 5], [85, 5], [93, 2], "2%", [78, 5], 30],
+      ["ev", "EV, Level 2 and 3", [82, 5], [88, 5], [96, 2], "1 to 1.5%", [82, 5], 180], ["ev", "EV, Level 1", [60, 3], [68, 3], [85, 3], "Under 2.5%", [70, 5], 180], ["pool", "Pool pump", [72, 5], [85, 5], [90, 5], "1.5 to 2%", [75, 5], 150],
+      ["wh", "Water heating", [80, 5], [72, 5], [85, 5], "5%", [75, 5], 200], ["solar", "Solar", 98, 98, 98, "0.1%", [80, 5], 90], ["light", "Lighting", 100, 100, 100, "0%", [70, 10], 30]],
+  };
+  const ACC_H = [["Accuracy", "How often it is right overall"], ["Precision", "When it says yes, how often it is right"], ["Recall", "Of the homes that have it, how many it finds"], ["False positives", "Homes without it that it flags"], ["Energy estimate", "How close the kWh is"], ["Data needed", "Days of history"]];
   /* typical signature of each appliance: short name, outline on a 48 x 20 grid, description */
   const SIG = {
     heat: ["Heating", "M0 18H4V6H9V18H12V5H18V18H21V6H26V18H31V8H35V18H40V9H43V18H48", "Turns on and off, more when it is cold"],
@@ -42,10 +56,12 @@ const MLExplorer = (() => {
     root.innerHTML = `
       <header class="mx-top"><img class="mx-logo" src="${BIDGELY_LOGO}" alt="Bidgely"><nav class="mx-steps" aria-label="Stages">${STAGES.map((s, i) => `<button type="button" data-s="${i}">${s.nav}</button>`).join("")}</nav><div class="pop end-r"><button type="button" class="mb" id="mx-prem" aria-haspopup="true" aria-expanded="false"></button><div class="pop-m wide" id="mx-prem-m" hidden></div></div></header>
       <div class="mx-proof"><dl>${PROOF.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join("")}</dl>
-        <button type="button" class="mb" id="mx-gt" aria-expanded="false" aria-controls="mx-gt-p">${MLIcons("check")}Ground truth sources<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>
-        <section class="gt" id="mx-gt-p" aria-label="Ground truth sources" hidden><div class="gt-h"><div><h2>Ground truth sources</h2><p>Ground truth is a verified record of what was in a home and what it used. We use it to train the models and check their results.</p></div><button type="button" class="mb" id="mx-gt-x">Close</button></div>
+        <div class="mx-pb">${[["gt", "check", "Ground truth sources"], ["ac", "target", "Published accuracy"]].map(([id, ic, t]) => `<button type="button" class="mb" id="mx-${id}" data-o="${id}" aria-expanded="false" aria-controls="mx-${id}-p">${MLIcons(ic)}${t}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>`).join("")}</div>
+        <section class="gt" id="mx-gt-p" aria-label="Ground truth sources" hidden><div class="gt-h"><div><h2>Ground truth sources</h2><p>Ground truth is a verified record of what was in a home and what it used. We use it to train the models and check their results.</p></div><button type="button" class="mb" data-c="gt">Close</button></div>
           <div class="gt-g">${TRUTH.map(([ic, t, d, l, c]) => `<article>${MLIcons(ic)}<h3>${t}</h3><p>${d}</p><ul>${l.map(x => `<li>${x}</li>`).join("")}</ul><div class="gt-c"><span>Checks</span><b>${c}</b></div></article>`).join("")}</div>
-          <p class="gt-f">Every model is tested again every 6 to 8 months. A new version is released only if it meets our published accuracy.</p></section></div>
+          <p class="gt-f">Every model is tested again every 6 to 8 months. A new version is released only if it meets our published accuracy.</p></section>
+        <section class="gt" id="mx-ac-p" aria-label="Published accuracy" hidden><div class="gt-h"><div><h2>Published accuracy</h2><p>Model results compared with ground truth, by appliance and meter reading interval.</p></div><div class="gt-t"><div class="chs" role="group" aria-label="Meter reading interval">${[15, 30, 60].map(m => `<button type="button" data-m="${m}">${m} minute</button>`).join("")}</div><button type="button" class="mb" data-c="ac">Close</button></div></div>
+          <table class="ct ac"></table><p class="gt-n"></p></section></div>
       <main class="mx-main"><div class="mx-viz" id="mx-viz"></div><aside class="mx-side" id="mx-side" aria-live="polite"></aside></main>
       <footer class="mx-foot">
         <span class="mx-date" id="mx-date"></span>
@@ -59,17 +75,26 @@ const MLExplorer = (() => {
     q$("#mx-replay").addEventListener("click", () => ctx.replay && ctx.replay());
     q$("#mx-reset").addEventListener("click", reset);
     menu("#mx-prem", "#mx-prem-m");
-    q$("#mx-gt").addEventListener("click", () => truth(q$("#mx-gt-p").hidden)); q$("#mx-gt-x").addEventListener("click", () => { truth(false); q$("#mx-gt").focus(); });
-    document.addEventListener("click", e => { if (!e.target.closest(".pop")) closeMenus(); if (!e.target.closest(".mx-proof")) truth(false); });
+    root.querySelectorAll("[data-o]").forEach(b => b.addEventListener("click", () => panel(q$(`#mx-${b.dataset.o}-p`).hidden ? b.dataset.o : null)));
+    root.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { panel(null); q$("#mx-" + b.dataset.c).focus(); }));
+    root.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => accuracy(+b.dataset.m))); accuracy(15);
+    document.addEventListener("click", e => { if (!e.target.closest(".pop")) closeMenus(); if (!e.target.closest(".mx-proof")) panel(null); });
     document.addEventListener("keydown", key);
     let z; addEventListener("resize", () => { clearTimeout(z); z = setTimeout(() => render(), 120); });
   }
   function menu(b, m) { q$(b).addEventListener("click", () => { const o = q$(m).hidden; closeMenus(); q$(m).hidden = !o; q$(b).setAttribute("aria-expanded", o); }); }
-  function truth(on) { q$("#mx-gt-p").hidden = !on; q$("#mx-gt").setAttribute("aria-expanded", on); }
+  /* the two panels behind the top bar: ground truth sources (gt) and published accuracy (ac), one open at a time */
+  function panel(id) { root.querySelectorAll("[data-o]").forEach(b => { const on = b.dataset.o === id; b.setAttribute("aria-expanded", on); q$(`#mx-${b.dataset.o}-p`).hidden = !on; }); }
+  function accuracy(m) {
+    const c = (v, k = "") => `<td class="${k}">${Array.isArray(v) ? `${v[0]}%<i>± ${v[1]}</i>` : typeof v === "number" ? `${v}%<i></i>` : v}</td>`;
+    root.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === m));
+    q$(".ac").innerHTML = `<thead><tr><th>Appliance</th>${ACC_H.map(([t, d]) => `<th>${t}<span>${d}</span></th>`).join("")}</tr></thead><tbody>${ACC[m].map(([id, n, p, rc, a, fp, e, days]) => `<tr><td><i class="sq" style="background:${MLData.app(id).color}"></i>${n}</td>${c(a, "k")}${c(p)}${c(rc)}${c(fp)}${c(e)}<td>${days}</td></tr>`).join("")}</tbody>`;
+    q$(".gt-n").textContent = `${m === 15 ? "With a customer survey, precision for Level 2 and 3 EVs and pool pumps is 95% or higher. " : ""}Level 1 EV detection is only turned on for homes with survey information. Cooking, laundry and entertainment${m === 60 ? ", and refrigeration at 60 minutes," : ""} are estimated, so they are not listed. Results are for homes, not businesses.`;
+  }
   function closeMenus() { if (!root) return; root.querySelectorAll(".pop-m").forEach(m => m.hidden = true); root.querySelectorAll("[aria-haspopup]").forEach(b => b.setAttribute("aria-expanded", "false")); }
   function key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === "Escape") { table(false); truth(false); return closeMenus(); }
+    if (e.key === "Escape") { table(false); panel(null); return closeMenus(); }
     if (!q$("#mx-drawer").hidden) return;
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(st.stage + 1); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(st.stage - 1); }
@@ -86,21 +111,22 @@ const MLExplorer = (() => {
   /* move between stages, carrying the annual heatmap into the daily curve and back */
   function go(i) {
     i = clamp(i, 0, 4); if (i === st.stage) return;
-    clear(); truth(false);
+    clear(); panel(null);
     const kind = (s) => s === 0 || s === 4 ? "year" : "day", from = kind(st.stage), viz = q$("#mx-viz"), vb = viz.getBoundingClientRect();
     const abs = (h, r) => { const b = h.getBoundingClientRect(); return { x: b.left - vb.left + r.x, y: b.top - vb.top + r.y, w: r.w, h: r.h }; };
-    let img = null, a = null, chart = null;
+    let img = null, img2 = null, a = null, chart = null;
     if (from === "year" && ctx.heat) { img = ctx.heat.cv; a = abs(ctx.heat.host, ctx.heat.rect); }
-    if (from === "day" && ctx.frame && ctx.nav) { const F = ctx.frame; chart = { ...abs(F.host, { x: F.M.l, y: F.M.t, w: F.w * PER / F.n, h: F.h }), F }; a = abs(ctx.nav.host, ctx.nav.rect); }
+    if (from === "day" && ctx.frame && ctx.nav) { const F = ctx.frame; chart = { ...abs(F.host, { x: F.M.l, y: F.M.t, w: F.w * PER / F.n, h: F.h }), F }; a = abs(ctx.nav.host, ctx.nav.rect); img2 = ctx.nav.cv; }
+    const settle = () => { viz.classList.remove("moving"); viz.classList.add("settle"); setTimeout(() => viz.classList.remove("settle"), 320); if (ctx.enter) ctx.enter(); };
     st.stage = i;
     const to = kind(i), day = st.day, Dt = D(), vals = V.slice(Dt.net, day), sh = V.shader(Dt, "net"), cols = vals.map((_, q) => sh(day * PER + q)), rowPos = (day + 0.5) / DAYS;
     render();
     if (a && from === "year" && to === "day" && ctx.frame) {
       const F = ctx.frame, c = abs(F.host, { x: F.M.l, y: F.M.t, w: F.w * PER / F.n, h: F.h }), oy = F.host.getBoundingClientRect().top - vb.top, nv = abs(ctx.nav.host, ctx.nav.rect);
-      viz.classList.add("moving"); stop = V.morph(viz, { img, from: a, to: nv, row: rowPos, chart: c, vals, cols, y: v => oy + F.y(v), back: false, ms: 1100 }, () => { viz.classList.remove("moving"); if (ctx.enter) ctx.enter(); });
+      viz.classList.add("moving"); stop = V.morph(viz, { img, img2: ctx.nav.cv, from: a, to: nv, row: rowPos, chart: c, vals, cols, y: v => oy + F.y(v), back: false, ms: 1100 }, settle);
     } else if (chart && to === "year" && ctx.heat) {
       const F = chart.F, h = abs(ctx.heat.host, ctx.heat.rect), oy = chart.y - F.M.t;
-      viz.classList.add("moving"); stop = V.morph(viz, { img: ctx.heat.cv, from: h, to: a, row: rowPos, chart, vals, cols, y: v => oy + F.y(v), back: true, ms: 900 }, () => { viz.classList.remove("moving"); if (ctx.enter) ctx.enter(); });
+      viz.classList.add("moving"); stop = V.morph(viz, { img: ctx.heat.cv, img2, from: h, to: a, row: rowPos, chart, vals, cols, y: v => oy + F.y(v), back: true, ms: 900 }, settle);
     } else if (ctx.enter) ctx.enter();
   }
   function render() {

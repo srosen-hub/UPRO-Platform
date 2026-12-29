@@ -148,16 +148,23 @@ const MLViz = (() => {
   const slice = (a, d, n = PER) => { const o = new Array(n); for (let q = 0; q < n; q++) o[q] = d * PER + q < N ? a[d * PER + q] * KW : 0; return o; };
 
   /* Annual heatmap <-> daily curve. The 96 cells of the selected row become the 96 intervals of the curve. */
-  function morph(stage, { img, from, to, row, chart, vals, cols, y, back, ms }, done) {
+  function morph(stage, { img, img2, from, to, row, chart, vals, cols, y, back, ms }, done) {
     const cv = el("canvas", { class: "morph" }), b = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     cv.width = b.width * dpr; cv.height = b.height * dpr; cv.style.width = b.width + "px"; cv.style.height = b.height + "px"; stage.append(cv);
-    const g = cv.getContext("2d"); g.scale(dpr, dpr); g.imageSmoothingEnabled = false;
+    const g = cv.getContext("2d"); g.scale(dpr, dpr); g.imageSmoothingQuality = "high";
+    const box = (x, y, w, h, rad) => { g.beginPath(); g.roundRect(x, y, w, h, rad); };
     const L = (a, z, t) => a + (z - a) * t, seg = (t, a, z) => ease(clamp((t - a) / (z - a), 0, 1));
     const C = cols.map(c => [c & 255, c >> 8 & 255, c >> 16 & 255]), fill = [255, 176, 32], base = y(0), n = vals.length;
     const stop = animate(ms, (raw) => {
       const t = back ? 1 - raw : raw; g.clearRect(0, 0, b.width, b.height);
       const a = seg(t, 0.05, 0.62), R = { x: L(from.x, to.x, a), y: L(from.y, to.y, a), w: L(from.w, to.w, a), h: L(from.h, to.h, a) };
-      g.globalAlpha = 1 - 0.55 * seg(t, 0, 0.4); g.drawImage(img, R.x, R.y, R.w, R.h); g.globalAlpha = 1;
+// the heatmap keeps its rounded corners, border and shadow at every size, and ends exactly as the next stage draws it
+      const rad = L(4, 3, a); g.save(); g.shadowColor = "rgba(0,0,0,.09)"; g.shadowBlur = 22 * dpr; g.shadowOffsetY = 8 * dpr; g.fillStyle = "#fff"; box(R.x, R.y, R.w, R.h, rad); g.fill(); g.restore();
+      g.save(); box(R.x, R.y, R.w, R.h, rad); g.clip(); g.drawImage(img, R.x, R.y, R.w, R.h);
+      const x2 = img2 ? seg(a, 0.55, 1) : 0; if (x2 > 0) { g.imageSmoothingEnabled = a < 1; g.globalAlpha = x2; g.drawImage(img2, R.x, R.y, R.w, R.h); g.imageSmoothingEnabled = true; }
+      g.globalAlpha = 0.45 * a; g.fillStyle = "#fff"; g.fillRect(R.x, R.y, R.w, R.h); g.restore();
+      g.lineWidth = 1; g.strokeStyle = "rgba(0,0,0,.07)"; box(R.x - 0.5, R.y - 0.5, R.w + 1, R.h + 1, rad + 0.5); g.stroke();
+      const my = R.y + R.h * row; [["rgba(255,255,255,.95)", 4], [INK, 1.5]].forEach(([c, lw]) => { g.strokeStyle = c; g.lineWidth = lw; box(R.x - 3, my - 3.5, R.w + 6, 7, 2); g.stroke(); });
       const m = seg(t, 0.08, 0.6), up = seg(t, 0.5, 0.96), ry = L(from.y, from.y + from.h, row), strip = 16;
       const sx = L(from.x, chart.x, m), sw = L(from.w, chart.w, m), cw = sw / n, hy = L(ry, base - strip, m), hh = L(Math.max(1.5, from.h / 365), strip, m);
       for (let i = 0; i < n; i++) {
