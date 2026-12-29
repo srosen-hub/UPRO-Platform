@@ -271,6 +271,7 @@ body.mlx-open{overflow:hidden}
 .end{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px 12px;border:1.5px solid var(--c);border-radius:var(--r);background:color-mix(in srgb,var(--c) 14%,#fff)}
 .end .ico{box-sizing:border-box;width:42px;height:42px;padding:8px;border-radius:var(--r);background:var(--c);color:#0a0f16}
 .end div{display:grid;min-width:0}.end span{font-size:var(--fs-3);font-weight:600;color:var(--ink-2)}.end b{font-size:1.15rem;font-weight:600;line-height:1.25;color:var(--ink)}.end em{font-style:normal;font-size:var(--fs-3);color:var(--ink-2)}
+.at.warn .ico{background:#fdecc8;color:#8a4b00}.at.warn span,.at.key span{color:var(--ink);font-weight:500}.at.warn b{color:#8a4b00;font-weight:600}.at.key b{font-weight:600}
 </style></head><body>
 <div class="tip" id="tip" hidden></div>
 <script>(() => {"use strict";
@@ -344,18 +345,18 @@ const MLData = (() => {
   const SOLAR = { id: "solar", name: "Solar generation", color: "#ffb84f" };
 
   const PREMISES = [
-    { id: "elec", code: "Premise 01", name: "All-electric home", desc: "Every appliance: heating, cooling, EV, solar, pool pump and more", seed: 2773,
+    { id: "elec", code: "Premise 01", name: "All-electric home", desc: "Heat pump, EV, electric water heating and a pool pump", seed: 2773,
       lat: 41.5, wx: { mean: 51, amp: 23, diurnal: 15.5, front: 7 }, workday: [6.2, 7.9, 17.6, 22.6], wfh: 0.3, base: 0.2,
       ac: { kw: 2.7, cap: 2.7, tau: 15, sp: 75 }, hp: { kw: 2.9, cap: 2.9, aux: 4.8, sp: 69 }, wh: { kw: 4.5, showers: 3 },
-      solar: { kwp: 6.2, inv: 5 }, pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
+      pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
       ev: { from: doy(3, 20), shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
     { id: "ev", code: "Premise 02", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
       lat: 39, wx: { mean: 56, amp: 21.5, diurnal: 17, front: 6.2 }, workday: [6.4, 8.1, 17.9, 22.9], wfh: 0.16, base: 0.17,
       ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
       dryer: 2.6, vac: [[doy(3, 8), 7], [doy(8, 2), 9]] },
-    { id: "cooling", code: "Premise 03", name: "High summer cooling demand", desc: "Strong weather dependency and a scheduled pool pump", seed: 9219,
+    { id: "cooling", code: "Premise 03", name: "High summer cooling demand", desc: "Air conditioner that short cycles, and a scheduled pool pump", seed: 9219,
       lat: 32.5, wx: { mean: 69, amp: 20, diurnal: 21, front: 4.6 }, workday: [6.1, 7.7, 17.3, 22.4], wfh: 0.38, base: 0.26,
-      ac: { kw: 4.7, cap: 2.95, tau: 11.5, sp: 75, degrade: [doy(7, 14), 0.24] }, gas: true, pool: { kw: 1.62 },
+      ac: { kw: 5.4, cap: 5.2, tau: 11.5, sp: 75, short: { band: 0.08, loss: 0.5 } }, gas: true, pool: { kw: 1.62 },
       dryer: 3.1, vac: [[doy(6, 18), 6], [doy(11, 25), 5]] },
     { id: "solar", code: "Premise 04", name: "Solar household", desc: "Daytime generation, net exports and evening demand", seed: 6331,
       lat: 36, wx: { mean: 62, amp: 17.5, diurnal: 20, front: 5 }, workday: [6.6, 8.4, 17.6, 23.2], wfh: 0.2, base: 0.21,
@@ -433,9 +434,12 @@ const MLData = (() => {
       t += on + off;
     }
 
+    /* A short-cycling unit has a tight on/off band and too much capacity, so it stops before it runs efficiently:
+       during the first 6 minutes of every run it draws full power but delivers little cooling. */
+    const hv = { starts: new Uint16Array(DAYS), runMin: 0, lost: 0, aux: 0 };
     /* space conditioning: one-node thermal model with a deadband thermostat, 3-minute steps */
     {
-      let Tin = p.gas || p.hp ? 68 : 74, cool = false, heat = false, spD = 0, effK = 1, blower = false, aux = false;
+      let Tin = p.gas || p.hp ? 68 : 74, cool = false, heat = false, spD = 0, ran = 0, blower = false, aux = false;
       for (let s = 0; s < N * 5; s++) {
         const i = Math.floor(s / 5), d = Math.floor(i / PER), h = (s % 480) / 20, To = temp[i];
         if (s % 480 === 0) { if (r() < 0.16) spD = U(-1.8, 1.8); else if (r() < 0.3) spD *= 0.4; }
@@ -446,9 +450,11 @@ const MLData = (() => {
         if (m3 > 55 && To < Tin - 2 && Tin > 71 && here && m3 < 70) dT += (To - Tin) * 0.35; // open windows
         // cooling
         const spC = p.ac.sp + spD + (occ[d].away ? 8 : here ? (asleep ? -1 : 0) : 3.2);
-        if (m3 > 63) { if (Tin > spC + 0.35) cool = true; if (Tin < spC - 0.35) cool = false; } else cool = false;
-        if (p.ac.degrade) effK = d < p.ac.degrade[0] ? 1 : 1 - p.ac.degrade[1] * clamp((d - p.ac.degrade[0]) / 55, 0, 1);
-        if (cool) { dT -= p.ac.cap * effK * (1 - 0.007 * (To - 85)); kw.cool[i] += p.ac.kw * (1 + 0.0105 * (To - 88)) * (1 + (1 - effK) * 0.25 + gauss() * 0.012) / 5; }
+        if (m3 > 63) { const bd = p.ac.short ? p.ac.short.band : 0.35; if (Tin > spC + bd && !cool) { cool = true; ran = 0; hv.starts[d]++; } if (Tin < spC - bd) cool = false; } else cool = false;
+        if (cool) {
+          const eff = p.ac.short && ran < 2 ? 1 - p.ac.short.loss : 1, w = p.ac.kw * (1 + 0.0105 * (To - 88)) * (1 + gauss() * 0.012) / 5;
+          dT -= p.ac.cap * eff * (1 - 0.007 * (To - 85)); kw.cool[i] += w; ran++; hv.runMin += 3; hv.lost += w * (1 - eff) / 4;
+        }
         // heating
         const spH = (p.hp ? p.hp.sp : 69) + spD * 0.6 + (occ[d].away ? -9 : asleep ? -3 : here ? 0 : -3.5);
         if (m3 < 60) {
@@ -457,7 +463,7 @@ const MLData = (() => {
             if (heat) {
               if (Tin < spH - 2.3 || To < 14) aux = true; if (Tin > spH - 0.9 && To > 16) aux = false;
               dT += p.hp.cap * (1 + 0.0125 * (To - 40)); kw.heat[i] += p.hp.kw * (1 - 0.004 * (To - 40)) * (1 + gauss() * 0.015) / 5;
-              if (aux) { dT += 2.4; kw.heat[i] += p.hp.aux / 5; }
+              if (aux) { dT += 2.4; kw.heat[i] += p.hp.aux / 5; hv.aux += p.hp.aux / 20; }
               else if (To < 38 && To > 18 && s % 1480 < 3) kw.heat[i] += p.hp.aux * 0.5 / 5; // defrost
             }
           } else {
@@ -576,7 +582,7 @@ const MLData = (() => {
     APPS.forEach(({ id }) => { const a = wh[id] = new Int32Array(N), k = kw[id]; for (let i = 0; i < N; i++) { a[i] = Math.round(k[i] * 250); gross[i] += a[i]; } });
     for (let i = 0; i < N; i++) { solar[i] = Math.round(pv[i] * 250); net[i] = gross[i] - solar[i]; }
     for (let g = 0; g < 6; g++) { const st = Math.floor(U(6, 350) * PER), len = g === 0 ? Math.floor(U(100, 170)) : Math.floor(U(3, 22)); for (let i = st; i < st + len; i++) missing[i] = 1; }
-    return { ...p, premise: p, wh, gross, net, solar: p.solar ? solar : null, temp, missing, occ, cloud };
+    return { ...p, premise: p, wh, gross, net, solar: p.solar ? solar : null, temp, missing, occ, cloud, hv };
   }
 
   const cache = {};
@@ -717,17 +723,13 @@ const MLStats = (() => {
         const on = ok.filter(f); if (on.length < 25) return null;
         const y = id === "cool" ? (p) => p.c : (p) => p.h, a = D.wh[id], iv = []; let hrs = 0;
         on.forEach(p => { for (let i = p.d * PER; i < (p.d + 1) * PER; i++) if (a[i] > 60) { iv.push(a[i] * KW); hrs += 0.25; } });
-        return { days: on.length, fit: fit(on, p => p.t, y), kw: quant(iv, 0.9), hours: hrs / on.length, kwh: kwh(a, 0, DAYS) };
+        return { days: on.length, fit: fit(on, p => p.t, y), kw: quant(iv, D.premise.hp && id === "heat" ? 0.5 : D.premise.ac.short ? 0.98 : 0.9), hours: hrs / on.length, kwh: kwh(a, 0, DAYS) };
       };
       const cool = mode("cool", p => p.c > 1), heat = mode("heat", p => p.h > 1);
-      // like-for-like: days with similar mean temperature, first vs second half of the cooling season
-      let cmp = null; const cd = ok.filter(p => p.c > 2 && p.t > 68);
-      if (cd.length > 40) {
-        const mid = MLData.doy(7, 28), A = cd.filter(p => p.d < mid), B = cd.filter(p => p.d >= mid); let wa = 0, wb = 0, n = 0;
-        for (let t = 68; t < 100; t += 2) { const x = A.filter(p => p.t >= t && p.t < t + 2), y = B.filter(p => p.t >= t && p.t < t + 2); if (x.length > 1 && y.length > 1) { const w = Math.min(x.length, y.length); wa += avg(x.map(p => p.c)) * w; wb += avg(y.map(p => p.c)) * w; n += w; } }
-        if (n > 8) cmp = { pct: wb / wa - 1, n, mid };
-      }
-      return { pts, cool, heat, cmp };
+      // cooling cycles on days with real cooling load, and energy spent before each run delivers cooling
+      const cd = ok.filter(p => p.c > 5), n = D.hv.starts.reduce((a, b) => a + b, 0), run = n ? D.hv.runMin / n : 0;
+      const cyc = cd.length ? { run, perDay: avg(cd.map(p => D.hv.starts[p.d])), lost: D.hv.lost, short: run < 15 } : null;
+      return { pts, cool, heat, cyc, aux: D.hv.aux };
     });
   }
   function whAttr(D) {
@@ -765,8 +767,11 @@ const MLStats = (() => {
         add("Low solar generation", d => -kwh(D.solar, d));
         if (!P.ev) add("Solar generation with passing clouds", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
       }
-      if (P.pool && !P.ev) add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
-      add("Highest HVAC usage", hvac, () => true, !P.ev && !D.solar);
+      if (P.pool && !P.ev) {
+        add("Air conditioner short cycling", d => { const e = top(d, "cool"); return shape(D, e).cycles - e.sd - E("other", d) * 0.3; }, d => { const e = home(d) && top(d, "cool"); return !!e && e.len >= 20 && e.len <= 56 && e.a % PER > 28; }, true);
+        add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
+      }
+      add("Highest HVAC usage", hvac);
       if (P.pool && !P.ev) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
       add("Customer away from home", d => -kwh(D.gross, d), d => D.occ[d].away && D.occ[d - 1].away);
       return out;
@@ -967,6 +972,10 @@ const MLIcons = (() => {
     winter: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
     home: '<path d="M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-5.5h4V20"/>',
     grid: '<path d="M8 21 11 3h2l3 18M5 8h14M6 12.5h12M9 16l6 5M15 16l-6 5"/>',
+    alert: '<path d="M12 4 3 19.5h18zM12 10v4.5M12 17v.2"/>',
+    cycle: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
+    lost: '<path d="M4 6l6 6 3-3 7 8M20 12v5h-5"/>',
+    pump: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9M17.5 9v6"/>',
     // end uses
     ev: '<path d="M4 16v-3.5l2-5A2 2 0 0 1 7.9 6h8.2A2 2 0 0 1 18 7.5l2 5V16M4 16h16v2.5h-3V16M4 16v2.5h3V16M13 8l-2.5 3.5h3L11 15"/>',
     cool: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
@@ -992,7 +1001,7 @@ const MLExplorer = (() => {
   let root = null, stop = null, ctx = {};
   const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
-  const att = (icon, a, b) => `<div class="at">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
+  const att = (icon, a, b, cls = "") => `<div class="at ${cls}">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
   const f1 = (v) => v.toFixed(1), n0 = (v) => Math.round(v).toLocaleString("en-US"), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
   const dateY = (d) => `${S.dLong(d)} 2025`, dm = (d) => S.dLong(d).split(" ").slice(1).join(" ");
 
@@ -1145,7 +1154,7 @@ const MLExplorer = (() => {
     const cur = evs.find(e => e.id === st.ev) || evs.filter(e => e.app === "ev").sort((a, b) => b.e - a.e)[0] || [...evs].sort((a, b) => b.e - a.e)[0];
     const n = Math.min(PER + 36, Math.max(PER, Math.ceil((Math.max(PER, ...evs.map(e => e.b - lo)) + (evs.some(e => e.b - lo > PER - 4) ? 8 : 0)) / 12) * 12));
     const pick = (id) => { st.ev = id; render(); q$(`[data-v="${id}"]`).focus({ preventScroll: true }); };
-    const L = dayLayout(viz, evs.length ? `<span class="cap">Patterns found</span><div class="chs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e === cur}">${S.hhmm(e.a)}</button>`).join("")}</div>` : "", cur ? '<i class="bdg">4</i>Similar patterns over the previous 30 days, outlined' : "Previous 30 days");
+    const L = dayLayout(viz, evs.length ? `<span class="cap">Patterns found</span><div class="chs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e === cur}">${S.hhmm(e.a)}${evs.some(o => o !== e && o.a === e.a) ? " to " + S.hhmm(e.b) : ""}</button>`).join("")}</div>` : "", cur ? '<i class="bdg">4</i>Similar patterns over the previous 30 days, outlined' : "Previous 30 days");
     L.x.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => pick(b.dataset.v)));
     const v = V.slice(d0.net, st.day, n), F = ctx.frame = V.Frame(L.c, { ...domain(n), y1: V.niceMax(Math.max(...v, 1.5) * 1.2), n, k: k(), t: Math.round(30 * k()), unit: "kW", label: "Daily load curve with one pattern highlighted" });
     const line = curve(F, v); missingBand(F);
@@ -1187,7 +1196,7 @@ const MLExplorer = (() => {
     const often = sm.days ? sm.on ? [sm.on === sm.days ? `Seen every day for ${sm.days} days` : `Seen on ${sm.on} of the last ${sm.days} days`, near >= 0.6 ? "Usually around this time" : "At different times of day"] : ["New pattern", `Nothing like it in the last ${sm.days} days`] : ["No history yet", "This is the first day of data"];
     const clues = cur.dip ? [["Use drops during the day", "As the sun comes up"], ["Goes below zero", `Down to ${kwT(cur.inc)}, sent to the grid`], ["Follows daylight", `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often]
       : [[`${C.rise > 2 ? "Climbs" : "Jumps up"} ${f1(cur.inc)} kW`, C.rise === 1 ? "In a single 15-minute reading" : `Over ${S.dur(C.rise)}`],
-        C.cycles > 1 ? ["Cycles on and off", `${C.cycles} times`] : cur.len <= 3 ? ["Drops right back down", "One short burst"] : cur.taper ? ["Eases off at the end", `Over the last ${S.dur(cur.taper)}`] : cur.sd / cur.inc < 0.1 ? ["Holds a steady level", `Within about ${cur.sd < 0.1 ? "0.1" : f1(cur.sd)} kW`] : ["Level moves up and down", "Other things may be running too"],
+        C.cycles > 1 ? cur.app === "cool" && S.hvacAttr(d0).cyc.short && C.cycles / (cur.len / 4) >= 0.8 ? ["Turns on and off too often", `${C.cycles} times in ${S.dur(cur.len)}`] : ["Cycles on and off", `${C.cycles} times`] : cur.len <= 3 ? ["Drops right back down", "One short burst"] : cur.taper ? ["Eases off at the end", `Over the last ${S.dur(cur.taper)}`] : cur.sd / cur.inc < 0.1 ? ["Holds a steady level", `Within about ${cur.sd < 0.1 ? "0.1" : f1(cur.sd)} kW`] : ["Level moves up and down", "Other things may be running too"],
         [`Lasts ${S.dur(cur.len)}`, `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often];
     const P = MLData.app(cur.app);
     sb.innerHTML = `<div class="grp">Clues in this pattern</div><div class="clu">${clues.map(([t, d], i) => `<button type="button" data-k="${i + 1}" aria-pressed="false"><i class="bdg">${i + 1}</i><span><b>${t}</b><em>${d}</em></span></button>`).join("")}</div>
@@ -1283,9 +1292,12 @@ const MLExplorer = (() => {
       html = used + att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("count", "Charging sessions", `${E.S.length}, about ${n0(E.freq)} a week`) + att("length", "Average session", S.dur(E.dur)) + att("power", "Charging power", f1(E.kw) + " kW") + att("time", "Usual time", E.win);
       if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
     } else if (a === "cool" || a === "heat") {
-      const Z = S.hvacAttr(d0), M = Z[a], c = a === "cool" && Z.cmp && Z.cmp.pct >= 0.1 ? Z.cmp : null, warm = a === "cool";
-      p = `${warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside."}${c ? ` From late July it used ${Math.round(c.pct * 100)}% more than on earlier days with similar weather, which can mean the unit needs service.` : ""}`;
-      html = used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + att("length", "Hours per day in season", f1(M.hours)) + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
+      const Z = S.hvacAttr(d0), M = Z[a], warm = a === "cool", hp = !!d0.premise.hp, Y = warm ? Z.cyc : null, short = Y && Y.short;
+      p = short ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home. A healthy unit usually runs 15 minutes or more at a time."
+        : hp ? warm ? "The heat pump cools the home when it is warm outside." : "The heat pump heats the home when it is cold outside. Electric backup heat helps on the coldest days." : warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside.";
+      html = (short ? att("alert", "Short cycling", "Detected", "warn") : "") + (hp ? att("pump", "Equipment", "Heat pump", "key") : "")
+        + (short ? att("cycle", "Starts per day in season", Math.round(Y.perDay)) + att("length", "Average run", `${Math.round(Y.run)} min`) + att("lost", "Energy lost at start-up", `${n0(Y.lost)} kWh, ${Math.round(Y.lost / e * 100)}%`) : "")
+        + used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (short ? "" : att("length", "Hours per day in season", f1(M.hours))) + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
       mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
       const W = S.whAttr(d0);

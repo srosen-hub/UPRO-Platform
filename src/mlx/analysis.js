@@ -131,17 +131,13 @@ const MLStats = (() => {
         const on = ok.filter(f); if (on.length < 25) return null;
         const y = id === "cool" ? (p) => p.c : (p) => p.h, a = D.wh[id], iv = []; let hrs = 0;
         on.forEach(p => { for (let i = p.d * PER; i < (p.d + 1) * PER; i++) if (a[i] > 60) { iv.push(a[i] * KW); hrs += 0.25; } });
-        return { days: on.length, fit: fit(on, p => p.t, y), kw: quant(iv, 0.9), hours: hrs / on.length, kwh: kwh(a, 0, DAYS) };
+        return { days: on.length, fit: fit(on, p => p.t, y), kw: quant(iv, D.premise.hp && id === "heat" ? 0.5 : D.premise.ac.short ? 0.98 : 0.9), hours: hrs / on.length, kwh: kwh(a, 0, DAYS) };
       };
       const cool = mode("cool", p => p.c > 1), heat = mode("heat", p => p.h > 1);
-      // like-for-like: days with similar mean temperature, first vs second half of the cooling season
-      let cmp = null; const cd = ok.filter(p => p.c > 2 && p.t > 68);
-      if (cd.length > 40) {
-        const mid = MLData.doy(7, 28), A = cd.filter(p => p.d < mid), B = cd.filter(p => p.d >= mid); let wa = 0, wb = 0, n = 0;
-        for (let t = 68; t < 100; t += 2) { const x = A.filter(p => p.t >= t && p.t < t + 2), y = B.filter(p => p.t >= t && p.t < t + 2); if (x.length > 1 && y.length > 1) { const w = Math.min(x.length, y.length); wa += avg(x.map(p => p.c)) * w; wb += avg(y.map(p => p.c)) * w; n += w; } }
-        if (n > 8) cmp = { pct: wb / wa - 1, n, mid };
-      }
-      return { pts, cool, heat, cmp };
+      // cooling cycles on days with real cooling load, and energy spent before each run delivers cooling
+      const cd = ok.filter(p => p.c > 5), n = D.hv.starts.reduce((a, b) => a + b, 0), run = n ? D.hv.runMin / n : 0;
+      const cyc = cd.length ? { run, perDay: avg(cd.map(p => D.hv.starts[p.d])), lost: D.hv.lost, short: run < 15 } : null;
+      return { pts, cool, heat, cyc, aux: D.hv.aux };
     });
   }
   function whAttr(D) {
@@ -179,8 +175,11 @@ const MLStats = (() => {
         add("Low solar generation", d => -kwh(D.solar, d));
         if (!P.ev) add("Solar generation with passing clouds", d => { let s = 0; for (let i = d * PER + 36; i < d * PER + 64; i++) s += Math.abs(D.solar[i] - D.solar[i - 1]); return s; });
       }
-      if (P.pool && !P.ev) add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
-      add("Highest HVAC usage", hvac, () => true, !P.ev && !D.solar);
+      if (P.pool && !P.ev) {
+        add("Air conditioner short cycling", d => { const e = top(d, "cool"); return shape(D, e).cycles - e.sd - E("other", d) * 0.3; }, d => { const e = home(d) && top(d, "cool"); return !!e && e.len >= 20 && e.len <= 56 && e.a % PER > 28; }, true);
+        add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
+      }
+      add("Highest HVAC usage", hvac);
       if (P.pool && !P.ev) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
       add("Customer away from home", d => -kwh(D.gross, d), d => D.occ[d].away && D.occ[d - 1].away);
       return out;

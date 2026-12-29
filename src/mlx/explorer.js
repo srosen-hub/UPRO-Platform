@@ -12,7 +12,7 @@ const MLExplorer = (() => {
   let root = null, stop = null, ctx = {};
   const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
-  const att = (icon, a, b) => `<div class="at">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
+  const att = (icon, a, b, cls = "") => `<div class="at ${cls}">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
   const f1 = (v) => v.toFixed(1), n0 = (v) => Math.round(v).toLocaleString("en-US"), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
   const dateY = (d) => `${S.dLong(d)} 2025`, dm = (d) => S.dLong(d).split(" ").slice(1).join(" ");
 
@@ -165,7 +165,7 @@ const MLExplorer = (() => {
     const cur = evs.find(e => e.id === st.ev) || evs.filter(e => e.app === "ev").sort((a, b) => b.e - a.e)[0] || [...evs].sort((a, b) => b.e - a.e)[0];
     const n = Math.min(PER + 36, Math.max(PER, Math.ceil((Math.max(PER, ...evs.map(e => e.b - lo)) + (evs.some(e => e.b - lo > PER - 4) ? 8 : 0)) / 12) * 12));
     const pick = (id) => { st.ev = id; render(); q$(`[data-v="${id}"]`).focus({ preventScroll: true }); };
-    const L = dayLayout(viz, evs.length ? `<span class="cap">Patterns found</span><div class="chs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e === cur}">${S.hhmm(e.a)}</button>`).join("")}</div>` : "", cur ? '<i class="bdg">4</i>Similar patterns over the previous 30 days, outlined' : "Previous 30 days");
+    const L = dayLayout(viz, evs.length ? `<span class="cap">Patterns found</span><div class="chs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e === cur}">${S.hhmm(e.a)}${evs.some(o => o !== e && o.a === e.a) ? " to " + S.hhmm(e.b) : ""}</button>`).join("")}</div>` : "", cur ? '<i class="bdg">4</i>Similar patterns over the previous 30 days, outlined' : "Previous 30 days");
     L.x.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => pick(b.dataset.v)));
     const v = V.slice(d0.net, st.day, n), F = ctx.frame = V.Frame(L.c, { ...domain(n), y1: V.niceMax(Math.max(...v, 1.5) * 1.2), n, k: k(), t: Math.round(30 * k()), unit: "kW", label: "Daily load curve with one pattern highlighted" });
     const line = curve(F, v); missingBand(F);
@@ -207,7 +207,7 @@ const MLExplorer = (() => {
     const often = sm.days ? sm.on ? [sm.on === sm.days ? `Seen every day for ${sm.days} days` : `Seen on ${sm.on} of the last ${sm.days} days`, near >= 0.6 ? "Usually around this time" : "At different times of day"] : ["New pattern", `Nothing like it in the last ${sm.days} days`] : ["No history yet", "This is the first day of data"];
     const clues = cur.dip ? [["Use drops during the day", "As the sun comes up"], ["Goes below zero", `Down to ${kwT(cur.inc)}, sent to the grid`], ["Follows daylight", `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often]
       : [[`${C.rise > 2 ? "Climbs" : "Jumps up"} ${f1(cur.inc)} kW`, C.rise === 1 ? "In a single 15-minute reading" : `Over ${S.dur(C.rise)}`],
-        C.cycles > 1 ? ["Cycles on and off", `${C.cycles} times`] : cur.len <= 3 ? ["Drops right back down", "One short burst"] : cur.taper ? ["Eases off at the end", `Over the last ${S.dur(cur.taper)}`] : cur.sd / cur.inc < 0.1 ? ["Holds a steady level", `Within about ${cur.sd < 0.1 ? "0.1" : f1(cur.sd)} kW`] : ["Level moves up and down", "Other things may be running too"],
+        C.cycles > 1 ? cur.app === "cool" && S.hvacAttr(d0).cyc.short && C.cycles / (cur.len / 4) >= 0.8 ? ["Turns on and off too often", `${C.cycles} times in ${S.dur(cur.len)}`] : ["Cycles on and off", `${C.cycles} times`] : cur.len <= 3 ? ["Drops right back down", "One short burst"] : cur.taper ? ["Eases off at the end", `Over the last ${S.dur(cur.taper)}`] : cur.sd / cur.inc < 0.1 ? ["Holds a steady level", `Within about ${cur.sd < 0.1 ? "0.1" : f1(cur.sd)} kW`] : ["Level moves up and down", "Other things may be running too"],
         [`Lasts ${S.dur(cur.len)}`, `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often];
     const P = MLData.app(cur.app);
     sb.innerHTML = `<div class="grp">Clues in this pattern</div><div class="clu">${clues.map(([t, d], i) => `<button type="button" data-k="${i + 1}" aria-pressed="false"><i class="bdg">${i + 1}</i><span><b>${t}</b><em>${d}</em></span></button>`).join("")}</div>
@@ -303,9 +303,12 @@ const MLExplorer = (() => {
       html = used + att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("count", "Charging sessions", `${E.S.length}, about ${n0(E.freq)} a week`) + att("length", "Average session", S.dur(E.dur)) + att("power", "Charging power", f1(E.kw) + " kW") + att("time", "Usual time", E.win);
       if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
     } else if (a === "cool" || a === "heat") {
-      const Z = S.hvacAttr(d0), M = Z[a], c = a === "cool" && Z.cmp && Z.cmp.pct >= 0.1 ? Z.cmp : null, warm = a === "cool";
-      p = `${warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside."}${c ? ` From late July it used ${Math.round(c.pct * 100)}% more than on earlier days with similar weather, which can mean the unit needs service.` : ""}`;
-      html = used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + att("length", "Hours per day in season", f1(M.hours)) + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
+      const Z = S.hvacAttr(d0), M = Z[a], warm = a === "cool", hp = !!d0.premise.hp, Y = warm ? Z.cyc : null, short = Y && Y.short;
+      p = short ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home. A healthy unit usually runs 15 minutes or more at a time."
+        : hp ? warm ? "The heat pump cools the home when it is warm outside." : "The heat pump heats the home when it is cold outside. Electric backup heat helps on the coldest days." : warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside.";
+      html = (short ? att("alert", "Short cycling", "Detected", "warn") : "") + (hp ? att("pump", "Equipment", "Heat pump", "key") : "")
+        + (short ? att("cycle", "Starts per day in season", Math.round(Y.perDay)) + att("length", "Average run", `${Math.round(Y.run)} min`) + att("lost", "Energy lost at start-up", `${n0(Y.lost)} kWh, ${Math.round(Y.lost / e * 100)}%`) : "")
+        + used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (short ? "" : att("length", "Hours per day in season", f1(M.hours))) + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
       mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
       const W = S.whAttr(d0);
