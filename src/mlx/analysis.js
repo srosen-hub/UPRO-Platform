@@ -68,15 +68,40 @@ const MLStats = (() => {
   function similar(D, m, span = 30) {
     const bg = background(D), d1 = Math.floor(m.a / PER), d0 = Math.max(0, d1 - span), out = [], ex = new Float32Array(N);
     for (let i = d0 * PER; i < m.b; i++) ex[i] = D.net[i] - bg[i];
+    // long stretches (6 hours or more) are compared over the same hours of each earlier day
+    if (m.len >= 24) {
+      const lvl = (a, b) => { let e = 0, n = 0; for (let i = a; i < b; i++) if (!D.missing[i]) { e += Math.max(0, D.net[i] - bg[i]); n++; } return n > (b - a) / 2 ? e / n : 0; }, me = lvl(m.a, m.b);
+      for (let d = d0; d < d1; d++) { const o = (d1 - d) * PER, x = lvl(m.a - o, m.b - o) / me; if (x >= 0.65 && x <= 1.5) out.push([m.a - o, m.b - o]); }
+      return { list: out, d0, d1, days: d1 - d0, on: out.length };
+    }
     const short = m.len < 7, q0 = m.a % PER;
     runs(ex, m.inc * 250 * 0.7, d0 * PER, m.a, 1).forEach(([a, b]) => {
       let e = 0; for (let i = a; i < b; i++) e += ex[i];
       const lvl = e / (b - a) * KW, L = b - a;
       const off = Math.abs(((a % PER) - q0 + 144) % PER - 48);
-      if (lvl < m.inc * 1.35 && L >= Math.max(1, m.len * 0.4) && L <= m.len * 2.4 && (!short || off <= 10)) out.push([a, b]);
+      if (lvl < m.inc * 1.35 && L >= Math.max(1, m.len * 0.55) && L <= m.len * 2.4 && (!short || off <= 10)) out.push([a, b]);
     });
     return { list: out, d0, d1, days: d1 - d0, on: new Set(out.map(o => Math.floor(o[0] / PER))).size };
   }
+
+  /* how quickly a pattern rises, and how many times it switches on, read from the meter signal */
+  function shape(D, m) {
+    const x = []; for (let i = m.a; i < m.b; i++) x.push(D.net[i] * KW - m.bg(i));
+    const up = x.findIndex(v => v >= m.inc * 0.8); let cycles = 0, on = false;
+    x.forEach(v => { if (!on && v > m.inc * 0.65) { on = true; cycles++; } else if (on && v < m.inc * 0.35) on = false; });
+    return { rise: Math.max(0, up) + 1, cycles };
+  }
+  /* daytime stretch where the meter runs below zero */
+  function dip(D, d) {
+    return once(`${D.id}dip${d}`, () => {
+      const lo = d * PER, l = []; let mn = 0;
+      for (let i = lo + 20; i < lo + 80; i++) if (D.net[i] < 0 && !D.missing[i]) { l.push(i); mn = Math.min(mn, D.net[i]); }
+      if (mn * KW > -0.5 || l.length < 6) return null;
+      const a = l[0], b = l[l.length - 1] + 1; let e = 0; l.forEach(i => { e -= D.net[i]; });
+      return { id: `solar-${a}`, app: "solar", dip: true, a, b, e, len: b - a, inc: mn * KW };
+    });
+  }
+  function dips(D, d1, span = 30) { const d0 = Math.max(0, d1 - span), list = []; for (let d = d0; d < d1; d++) { const x = dip(D, d); if (x) list.push([x.a, x.b]); } return { list, d0, d1, days: d1 - d0, on: list.length }; }
 
   /* appliance attributes, derived after detection */
   const onPeak = (i) => { const h = (i % PER) / 4; return h >= 16 && h < 21 && !MLData.isWE(Math.floor(i / PER)); };
@@ -162,5 +187,5 @@ const MLStats = (() => {
     });
   }
 
-  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
+  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, shape, dip, dips, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
 })();

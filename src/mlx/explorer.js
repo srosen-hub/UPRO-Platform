@@ -4,7 +4,7 @@ const MLExplorer = (() => {
   const STAGES = [
     { nav: "Annual usage", h: "One year of meter data", p: (D) => `Each row is a day and each column is a 15-minute reading. Darker colors mean more power.${D.solar ? " Blue means the home sent power back to the grid." : ""}` },
     { nav: "Daily signal", h: "One day of meter data", p: () => "This is the home's total use through the day. The meter does not say which appliances were on." },
-    { nav: "Features", h: "Spotting appliances in the signal", p: () => "Appliances add recognizable shapes to the meter total. Pick one to see it on the chart." },
+    { nav: "Features", h: "Patterns in the signal", p: () => "Appliances leave patterns in the meter total. Pick one to see the clues in it and where else it shows up." },
     { nav: "Disaggregation", h: "The same day, split by appliance", p: () => "Each color is one appliance. Together they add up to the meter total. Click one to see it alone." },
     { nav: "Appliance intelligence", h: "One appliance over the year", p: () => "" },
   ];
@@ -157,26 +157,77 @@ const MLExplorer = (() => {
     } else sb.innerHTML = `<p class="note">No readings were received for this day.</p>`;
   }
 
-  /* ---------- Stage 3: one appliance picked out of the meter signal ---------- */
+  /* ---------- Stage 3: patterns in the meter signal, the clues in each one, and where else they show up ----------
+     The chart stays in the meter's own color here. Appliance colors belong to stage 4. */
   function stageFeatures(viz, sb) {
-    const d0 = D(), evs = S.events(d0, st.day).filter(e => e.app !== "other"), lo = st.day * PER;
+    const d0 = D(), lo = st.day * PER, dip = S.dip(d0, st.day), evs = S.events(d0, st.day).filter(e => e.app !== "other").concat(dip ? [dip] : []).sort((a, b) => a.a - b.a);
     const cur = evs.find(e => e.id === st.ev) || evs.filter(e => e.app === "ev").sort((a, b) => b.e - a.e)[0] || [...evs].sort((a, b) => b.e - a.e)[0];
     const n = Math.min(PER + 36, Math.max(PER, Math.ceil((Math.max(PER, ...evs.map(e => e.b - lo)) + (evs.some(e => e.b - lo > PER - 4) ? 8 : 0)) / 12) * 12));
-    const L = dayLayout(viz), v = V.slice(d0.net, st.day, n), F = ctx.frame = V.Frame(L.c, { ...domain(n), y1: V.niceMax(Math.max(...v, 1.5) * 1.22), n, k: k(), t: Math.round(24 * k()), unit: "kW", label: "Daily load curve with one appliance highlighted" });
+    const pick = (id) => { st.ev = id; render(); q$(`[data-v="${id}"]`).focus({ preventScroll: true }); };
+    const L = dayLayout(viz, evs.length ? `<span class="cap">Patterns found</span><div class="chs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e === cur}">${S.hhmm(e.a)}</button>`).join("")}</div>` : "", cur ? '<i class="bdg">4</i>Similar patterns over the previous 30 days, outlined' : "Previous 30 days");
+    L.x.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => pick(b.dataset.v)));
+    const v = V.slice(d0.net, st.day, n), F = ctx.frame = V.Frame(L.c, { ...domain(n), y1: V.niceMax(Math.max(...v, 1.5) * 1.2), n, k: k(), t: Math.round(30 * k()), unit: "kW", label: "Daily load curve with one pattern highlighted" });
     const line = curve(F, v); missingBand(F);
     if (n > PER) { G("line", { x1: F.x(PER), x2: F.x(PER), y1: F.M.t, y2: F.M.t + F.h, class: "mid" }, F.grid); T(F.over, F.x(PER) + 6, F.M.t + 12, S.dLong(st.day + 1).split(" ")[0], "halo dimt"); }
-    if (!cur) { sb.innerHTML = `<p class="note">Nothing stands out on this day. Try another one.</p>`; F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${kwT(v[q])}</div>` })); return; }
-    const A = MLData.app(cur.app), a = cur.a - lo, b = Math.min(cur.b - lo, n), seg = v.slice(a, b), base = seg.map((x, i) => Math.min(x, cur.bg(cur.a + i))), xa = F.x(a), xb = F.x(b);
-    const g = G("g", { class: "an" }, F.body); F.body.insertBefore(g, line);
-    G("path", { d: V.bandPath(base, seg, i => F.x(a + i), F.y), fill: A.color, stroke: V.lineOf(A.color), "stroke-width": 0.75 }, g);
-    const lb = G("g", { class: "an" }, F.over), t2 = `${f1(cur.inc)} kW for ${S.dur(cur.len)}`, hw = 62 * k(), tx = clamp((xa + xb) / 2, F.M.l + hw, F.M.l + F.w - hw), ty = Math.max(F.M.t + 18 * k(), F.y(Math.max(...seg)) - 28 * k());
-    T(lb, tx, ty, A.name, "halo strong", "middle"); T(lb, tx, ty + 17 * k(), t2, "halo dimt", "middle");
-    F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${kwT(v[q])}</div>` }));
-    const sm = S.similar(d0, cur);
-    sb.innerHTML = `<div class="grp">What stands out this day</div><div class="recs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e.id === cur.id}"><b><i class="sq" style="background:${MLData.app(e.app).color}"></i>${MLData.app(e.app).name}</b><span>${S.hhmm(e.a)}</span></button>`).join("")}</div>
-      <div class="grp">${A.name}</div>${row("Power added", f1(cur.inc) + " kW")}${row("Ran for", S.dur(cur.len))}${row("Time", `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`)}${sm.days ? row("Seen in the last 30 days", sm.on ? `${sm.on} ${sm.on === 1 ? "day" : "days"}` : "No") : ""}`;
-    sb.querySelectorAll("[data-v]").forEach(z => z.addEventListener("click", () => { st.ev = z.dataset.v; render(); q$(`[data-v="${st.ev}"]`).focus({ preventScroll: true }); }));
-    requestAnimationFrame(() => [g, lb].forEach(z => z.classList.add("on")));
+    const at = (q) => evs.filter(e => q >= e.a - lo && q < e.b - lo).sort((a, b) => a.len - b.len)[0];
+    F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${kwT(v[q])}</div>${at(q) && at(q) !== cur ? "<div>Click to see this pattern</div>" : ""}` }));
+    $(".ch .hit", L.c).addEventListener("click", e => { const b = e.target.getBoundingClientRect(), z = at(clamp(Math.floor((e.clientX - b.left) / b.width * n), 0, n - 1)); if (z && z !== cur) pick(z.id); });
+
+    // previous 30 days on the same time axis, with look-alikes outlined
+    const span = Math.min(30, st.day), sm = cur ? cur.dip ? S.dips(d0, st.day) : S.similar(d0, cur) : null, rh = Math.floor(L.s.getBoundingClientRect().height) - 6; let rec = null;
+    if (span > 0) {
+      const cv = el("canvas", { class: "hm-cv", role: "img", "aria-label": "Previous 30 days" }); cv.style.left = F.M.l + "px"; cv.style.top = "2px"; L.s.append(cv); V.paint(cv, F.w, rh, V.shader(d0, "net"), (st.day - span) * PER, span, n);
+      const os = svgEl("svg", { width: F.W, height: rh + 6, class: "ov" }, L.s); T(os, F.M.l - 8, 12 * k(), dm(st.day - span), "", "end"); if (span > 3) T(os, F.M.l - 8, rh, dm(st.day - 1), "", "end");
+      rec = G("g", { class: "an" }, os);
+      const yd = (d) => 2 + (d - (st.day - span)) / span * rh, xe = (a, b) => [F.x(a % PER), Math.min(F.x(a % PER) + F.x(b - a) - F.x(0), F.M.l + F.w)];
+      if (sm && (cur.dip || cur.len >= 24)) { // repeats most days: one outline around each run of days
+        const M = new Map(sm.list.map(([a, b]) => [Math.floor(a / PER), xe(a, b)])); let p = "";
+        M.forEach(([x, z], d) => { const u = M.get(d - 1); p += `M${x},${yd(d)}V${yd(d + 1)}M${z},${yd(d)}V${yd(d + 1)}` + (u ? `M${u[0]},${yd(d)}H${x}M${u[1]},${yd(d)}H${z}` : `M${x},${yd(d)}H${z}`) + (M.has(d + 1) ? "" : `M${x},${yd(d + 1)}H${z}`); });
+        G("path", { d: p, class: "rec all" }, rec);
+      } else if (sm) sm.list.forEach(([a, b]) => { const [x, z] = xe(a, b); G("rect", { x, y: yd(Math.floor(a / PER)) - 0.5, width: z - x, height: rh / span + 1, class: "rec" }, rec); });
+      if (sm && !sm.list.length) $(".dy-st", viz).lastChild.textContent = "Nothing similar in the previous 30 days";
+    } else L.s.innerHTML = `<p class="note pad">There are no earlier days to compare with.</p>`;
+    if (!cur) { sb.innerHTML = `<p class="note">Nothing stands out on this day. Try another one.</p>`; return; }
+
+    // the selected pattern, then a numbered mark for each clue
+    const a = cur.a - lo, b = Math.min(cur.b - lo, n), seg = v.slice(a, b), base = seg.map((x, i) => cur.dip ? 0 : Math.min(x, cur.bg(cur.a + i))), xa = F.x(a), xb = F.x(b);
+    F.body.insertBefore(G("path", { d: V.bandPath(cur.dip ? seg.map(x => Math.min(0, x)) : base, cur.dip ? base : seg, i => F.x(a + i), F.y), class: cur.dip ? "pt-d" : "pt-f" }), line);
+    const bg = cur.dip ? 0 : (cur.bgA + cur.bgB) / 2, lvl = bg + cur.inc, r = 8.5 * k(), A = {}, R = F.M.l + F.w;
+    const grp = (id) => A[id] = G("g", { class: "an" }, F.over), badge = (g, x, y, t) => { G("circle", { cx: x, cy: y, r, class: "bd" }, g); T(g, x, y + 3.8 * k(), t, "bd-t", "middle"); };
+    const left = xa - r - 9 > F.M.l, x1 = left ? xa - 6 : xb + 6, d1 = left ? -1 : 1, right = xb + 2 * r + 12 < R;
+    const C = cur.dip ? null : S.shape(d0, cur);
+    let g = grp(1); G("path", { d: `M${x1 - 4},${F.y(bg)}h8M${x1},${F.y(bg)}V${F.y(lvl)}M${x1 - 4},${F.y(lvl)}h8`, class: "dim-l" }, g); badge(g, x1 + d1 * (r + 5), F.y(bg + cur.inc * 0.45), 1);
+    g = grp(2); if (cur.dip) { const q = v.indexOf(Math.min(...seg)); badge(g, F.x(q + 0.5), Math.min(F.y(v[q]) + r + 5, F.M.t + F.h - r), 2); }
+    else { const e2 = Math.max(0.06, cur.sd); if (cur.len > 3 && C.cycles < 2) G("rect", { x: xa, y: F.y(lvl + e2), width: xb - xa, height: Math.max(2, F.y(lvl - e2) - F.y(lvl + e2)), class: "var" }, g); badge(g, right ? xb + r + 5 : xa + (xb - xa) * 0.7, F.y(cur.taper || C.cycles > 1 ? bg + cur.inc * 0.6 : lvl), 2); }
+    g = grp(3); const yT = Math.max(F.M.t - r, F.y(Math.max(0, ...seg)) - r - 6); G("path", { d: `M${xa},${yT - 4}v8M${xa},${yT}H${xb}M${xb},${yT - 4}v8`, class: "dim-l" }, g); badge(g, (xa + xb) / 2, yT, 3);
+    if (rec) A[4] = rec;
+
+    const near = sm.list.filter(([z]) => Math.abs(((z - cur.a) % PER + PER + 48) % PER - 48) <= 8).length / Math.max(1, sm.list.length);
+    const often = sm.days ? sm.on ? [sm.on === sm.days ? `Seen every day for ${sm.days} days` : `Seen on ${sm.on} of the last ${sm.days} days`, near >= 0.6 ? "Usually around this time" : "At different times of day"] : ["New pattern", `Nothing like it in the last ${sm.days} days`] : ["No history yet", "This is the first day of data"];
+    const clues = cur.dip ? [["Use drops during the day", "As the sun comes up"], ["Goes below zero", `Down to ${kwT(cur.inc)}, sent to the grid`], ["Follows daylight", `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often]
+      : [[`${C.rise > 2 ? "Climbs" : "Jumps up"} ${f1(cur.inc)} kW`, C.rise === 1 ? "In a single 15-minute reading" : `Over ${S.dur(C.rise)}`],
+        C.cycles > 1 ? ["Cycles on and off", `${C.cycles} times`] : cur.len <= 3 ? ["Drops right back down", "One short burst"] : cur.taper ? ["Eases off at the end", `Over the last ${S.dur(cur.taper)}`] : cur.sd / cur.inc < 0.1 ? ["Holds a steady level", `Within about ${cur.sd < 0.1 ? "0.1" : f1(cur.sd)} kW`] : ["Level moves up and down", "Other things may be running too"],
+        [`Lasts ${S.dur(cur.len)}`, `${S.hhmm(cur.a)} to ${S.hhmm(cur.b)}`], often];
+    const P = MLData.app(cur.app);
+    sb.innerHTML = `<div class="grp">Clues in this pattern</div><div class="clu">${clues.map(([t, d], i) => `<button type="button" data-k="${i + 1}" aria-pressed="false"><i class="bdg">${i + 1}</i><span><b>${t}</b><em>${d}</em></span></button>`).join("")}</div>
+      ${sm.list.length ? '<div class="mini big"></div>' : ""}<div class="cand"><span>Looks like</span><b><i class="sq" style="background:${P.color}"></i>${P.name}</b></div>`;
+    if (sm.list.length) lineup($(".mini", sb), d0, cur, sm.list);
+    let on = null; const focus = (id) => { for (const z in A) A[z].classList.toggle("mute", id != null && +z !== +id); };
+    sb.querySelectorAll("[data-k]").forEach(z => { const id = z.dataset.k;
+      z.addEventListener("click", () => { on = on === id ? null : id; focus(on); sb.querySelectorAll("[data-k]").forEach(y => y.setAttribute("aria-pressed", y.dataset.k === on)); });
+      z.addEventListener("mouseenter", () => focus(id)); z.addEventListener("mouseleave", () => focus(on)); });
+    requestAnimationFrame(() => Object.values(A).forEach(z => z.classList.add("on")));
+  }
+  /* this pattern drawn over its look-alikes, lined up at the start (or by time of day for the solar dip) */
+  function lineup(h, d0, cur, list) {
+    const pad = 4, near = list.slice(-20), len = cur.dip ? PER : Math.min(PER, Math.max(cur.len, S.quant(near.map(([a, b]) => b - a), 0.9)) + pad * 2);
+    const cut = (a) => { const i0 = cur.dip ? Math.floor(a / PER) * PER : a - pad, z = cur.dip ? 0 : S.median([1, 2, 3, 4].map(q => d0.net[Math.max(0, a - q)])); return Array.from({ length: Math.min(len, MLData.N - i0) }, (_, i) => (d0.net[Math.max(0, i0 + i)] - z) * KW); };
+    const me = cut(cur.a), all = near.map(([a]) => cut(a)), hi = Math.max(1, ...me, S.quant(all.flat(), 0.995)), low = Math.min(0, ...me, S.quant(all.flat(), 0.005));
+    h.innerHTML = `<div class="mk"><span><i class="ln" style="background:#0a0f16"></i>This one</span><span><i class="ln" style="background:#f0a020"></i>Similar ones${list.length > 20 ? ", latest 20" : ""}</span></div><div class="mc"></div>`;
+    const F = V.Frame($(".mc", h), { y0: Math.floor(low), y1: V.niceMax(hi), tick: hi - low > 9 ? 5 : hi - low > 4 ? 2 : 1, n: len, hours: false, k: k(), t: Math.round(10 * k()), m: { l: 36 * k(), r: 6 }, label: "This pattern over similar ones" });
+    const id = "lc" + Math.random().toString(36).slice(2, 7), c = G("clipPath", { id }, F.s); G("rect", { x: F.M.l, y: F.M.t, width: F.w, height: F.h }, c); F.body.setAttribute("clip-path", `url(#${id})`);
+    all.forEach(z => G("path", { d: V.stepPath(z, F.x, F.y), class: "lu" }, F.body)); G("path", { d: V.stepPath(me, F.x, F.y), class: "lu-me" }, F.body);
+    const y = F.M.t + F.h + 16 * k(); if (cur.dip) [0, 12, 24].forEach(t => T(F.grid, F.x(t * 4), y, V.clock(t), "", t === 0 ? "start" : t === 24 ? "end" : "middle")); else { T(F.grid, F.x(pad), y, "Start", "", "middle"); const e = Math.max(1, Math.floor((len - pad) / 4)); if (e * 4 + pad <= len) T(F.grid, F.x(e * 4 + pad), y, `+${e}h`, "", F.x(e * 4 + pad) > F.M.l + F.w - 14 ? "end" : "middle"); }
   }
 
   /* ---------- Stage 4: disaggregation ---------- */

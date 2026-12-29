@@ -1,6 +1,6 @@
 # Load Disaggregation
 
-Five stages: a year of meter data, one day of it, appliances picked out of the signal, the day split by
+Five stages: a year of meter data, one day of it, patterns in the signal, the day split by
 appliance, and one appliance over the year. Open `index.html` in a browser; there is nothing to install.
 
 Arrow keys move between stages, up/down change the day, R replays the disaggregation animation.
