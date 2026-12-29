@@ -74,16 +74,18 @@ const MLViz = (() => {
     cv.style.left = M.l + "px"; cv.style.top = M.t + "px"; host.append(cv);
     paint(cv, w, h, o.shade);
     const s = svgEl("svg", { width: W, height: Hh, class: "ov" }, host), rowY = (d) => M.t + d / DAYS * h, rowH = h / DAYS;
-    const seps = G("g", {}, s);
+    const cid = "hc" + Math.random().toString(36).slice(2, 8), clip = G("clipPath", { id: cid }, s), inside = `url(#${cid})`; // keeps lines inside the rounded corners
+    G("rect", { x: M.l, y: M.t, width: w, height: h, rx: big ? 10 : 8 }, clip);
+    const seps = G("g", { "clip-path": inside }, s);
     MON.forEach((m, i) => {
       const a = MLData.doy(i + 1, 1), b = i < 11 ? MLData.doy(i + 2, 1) : DAYS;
-      if (i) G("line", { x1: M.l - 5, x2: M.l + w, y1: rowY(a), y2: rowY(a), class: "sep" }, seps);
+      if (i) G("line", { x1: M.l, x2: M.l + w, y1: rowY(a), y2: rowY(a), class: "sep" }, seps);
       T(s, M.l - 9, rowY((a + b) / 2) + 4, m, big ? "axl" : "axs", "end");
     });
     const tk = big ? (w > 560 * k ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24]) : [6, 18];
     if (big) { T(s, M.l + w / 2, M.t + h + 39 * k, "Hour of day", "axt", "middle"); const x = 16 * k, y = M.t + h / 2, t = T(s, x, y, "Month", "axt", "middle"); t.setAttribute("transform", `rotate(-90 ${x} ${y})`); }
     tk.forEach(t => { const x = M.l + t / 24 * w; G("line", { x1: x, x2: x, y1: M.t + h, y2: M.t + h + 4, class: "tick" }, s); T(s, x, M.t + h + 18 * k, clock(t), big ? "axl" : "axs", t === 0 ? "start" : t === 24 ? "end" : "middle"); });
-    const marks = G("g", {}, s), selG = G("g", {}, s), hovG = G("g", { opacity: 0, class: "hov" }, s);
+    const marks = G("g", {}, s), dimG = G("g", { "clip-path": inside }, s), selG = G("g", {}, s), hovG = G("g", { opacity: 0, class: "hov" }, s);
     G("rect", { x: M.l - 1, width: w + 2, height: Math.max(3, rowH + 2), class: "hov-row" }, hovG);
     const cell = G("rect", { width: Math.max(4, w / PER + 2), height: Math.max(4, rowH + 3), class: "hov-cell" }, hovG);
     let sel = null;
@@ -91,11 +93,10 @@ const MLViz = (() => {
       rect: { x: M.l, y: M.t, w, h }, cv, host,
       rowRect: (d) => ({ x: M.l, y: rowY(d), w, h: rowH }),
       select(d) {
-        sel = d; selG.innerHTML = ""; if (d == null) return;
+        sel = d; selG.innerHTML = dimG.innerHTML = ""; if (d == null) return;
         const y = rowY(d) + rowH / 2;
-        if (o.compact) { G("rect", { x: M.l, y: M.t, width: w, height: Math.max(0, y - M.t - 2.5), class: "dim" }, selG); G("rect", { x: M.l, y: y + 2.5, width: w, height: Math.max(0, M.t + h - y - 2.5), class: "dim" }, selG); }
-        G("line", { x1: M.l, x2: M.l + w, y1: y - 2.5, y2: y - 2.5, class: "sel-l" }, selG); G("line", { x1: M.l, x2: M.l + w, y1: y + 2.5, y2: y + 2.5, class: "sel-l" }, selG);
-        G("path", { d: `M${M.l + w + 1.5},${y} l6,-4 v8 zM${M.l - 1.5},${y} l-5,-3.5 v7 z`, class: "sel-m" }, selG);
+        if (o.compact) { G("rect", { x: M.l, y: M.t, width: w, height: Math.max(0, y - M.t - 3), class: "dim" }, dimG); G("rect", { x: M.l, y: y + 3, width: w, height: Math.max(0, M.t + h - y - 3), class: "dim" }, dimG); }
+        ["sel-o", "sel-l"].forEach(c => G("rect", { x: M.l - 3, y: y - 3.5, width: w + 6, height: 7, rx: 3.5, class: c }, selG));
       },
       hover(i) { // synchronized hover from a sibling heatmap
         if (i == null) { hovG.setAttribute("opacity", 0); return; }
