@@ -1139,7 +1139,7 @@ const MLExplorer = (() => {
   };
   const st = { premise: MLData.PREMISES[0].id, day: null, stage: 0, ev: null, hidden: new Set(), iso: null, app: null, mode: "single", temp: false };
   let root = null, stop = null, ctx = {};
-  const D = () => MLData.get(st.premise), k = () => clamp(Math.min(innerWidth / 1366, innerHeight / 690), 1, 1.8), q$ = (s) => $(s, root);
+  const D = () => MLData.get(st.premise), k = () => 1 + (clamp(Math.min(innerWidth / 1366, innerHeight / 690), 1, 1.8) - 1) / 2, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
   const att = (icon, a, b, cls = "") => `<div class="at ${cls}">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
   const grp = (t, rows) => `<div class="grp">${t}</div>${rows}`;
