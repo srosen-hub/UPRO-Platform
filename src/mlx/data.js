@@ -32,11 +32,11 @@ const MLData = (() => {
     { id: "elec", code: "Premise 01", name: "All-electric home", desc: "Heat pump, EV, electric water heating and a pool pump", seed: 2773,
       lat: 41.5, wx: { mean: 51, amp: 23, diurnal: 15.5, front: 7 }, workday: [6.2, 7.9, 17.6, 22.6], wfh: 0.3, base: 0.2,
       ac: { kw: 2.7, cap: 2.7, tau: 15, sp: 75 }, hp: { kw: 2.9, cap: 2.9, aux: 4.8, sp: 69 }, wh: { kw: 4.5, showers: 3 },
-      pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
+      smart: true, pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
       ev: { from: doy(3, 20), shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
     { id: "ev", code: "Premise 02", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
       lat: 39, wx: { mean: 56, amp: 21.5, diurnal: 17, front: 6.2 }, workday: [6.4, 8.1, 17.9, 22.9], wfh: 0.16, base: 0.17,
-      ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
+      ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, smart: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
       dryer: 2.6, vac: [[doy(3, 8), 7], [doy(8, 2), 9]] },
     { id: "cooling", code: "Premise 03", name: "High summer cooling demand", desc: "Air conditioner that short cycles, and a scheduled pool pump", seed: 9219,
       lat: 32.5, wx: { mean: 69, amp: 20, diurnal: 21, front: 4.6 }, workday: [6.1, 7.7, 17.3, 22.4], wfh: 0.38, base: 0.26,
@@ -120,7 +120,8 @@ const MLData = (() => {
 
     /* A short-cycling unit has a tight on/off band and too much capacity, so it stops before it runs efficiently:
        during the first 6 minutes of every run it draws full power but delivers little cooling. */
-    const hv = { starts: new Uint16Array(DAYS), runMin: 0, lost: 0, aux: 0 };
+    // on: minutes per day the unit runs, used for saturation (a unit that runs nonstop and cannot keep up)
+    const hv = { starts: new Uint16Array(DAYS), on: { cool: new Uint16Array(DAYS), heat: new Uint16Array(DAYS) }, runMin: 0, lost: 0, aux: 0 };
     /* space conditioning: one-node thermal model with a deadband thermostat, 3-minute steps */
     {
       let Tin = p.gas || p.hp ? 68 : 74, cool = false, heat = false, spD = 0, ran = 0, blower = false, aux = false;
@@ -137,7 +138,7 @@ const MLData = (() => {
         if (m3 > 63) { const bd = p.ac.short ? p.ac.short.band : 0.35; if (Tin > spC + bd && !cool) { cool = true; ran = 0; hv.starts[d]++; } if (Tin < spC - bd) cool = false; } else cool = false;
         if (cool) {
           const eff = p.ac.short && ran < 2 ? 1 - p.ac.short.loss : 1, w = p.ac.kw * (1 + 0.0105 * (To - 88)) * (1 + gauss() * 0.012) / 5;
-          dT -= p.ac.cap * eff * (1 - 0.007 * (To - 85)); kw.cool[i] += w; ran++; hv.runMin += 3; hv.lost += w * (1 - eff) / 4;
+          dT -= p.ac.cap * eff * (1 - 0.007 * (To - 85)); kw.cool[i] += w; ran++; hv.on.cool[d] += 3; hv.runMin += 3; hv.lost += w * (1 - eff) / 4;
         }
         // heating
         const spH = (p.hp ? p.hp.sp : 69) + spD * 0.6 + (occ[d].away ? -9 : asleep ? -3 : here ? 0 : -3.5);
@@ -145,6 +146,7 @@ const MLData = (() => {
           if (p.hp) {
             if (Tin < spH - 0.35) heat = true; if (Tin > spH + 0.35) { heat = false; aux = false; }
             if (heat) {
+              hv.on.heat[d] += 3;
               if (Tin < spH - 2.3 || To < 14) aux = true; if (Tin > spH - 0.9 && To > 16) aux = false;
               dT += p.hp.cap * (1 + 0.0125 * (To - 40)); kw.heat[i] += p.hp.kw * (1 - 0.004 * (To - 40)) * (1 + gauss() * 0.015) / 5;
               if (aux) { dT += 2.4; kw.heat[i] += p.hp.aux / 5; hv.aux += p.hp.aux / 20; }

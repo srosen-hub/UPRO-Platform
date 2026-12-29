@@ -242,3 +242,6 @@ body.mlx-open{overflow:hidden}
 .end .ico{box-sizing:border-box;width:42px;height:42px;padding:8px;border-radius:var(--r);background:var(--c);color:#0a0f16}
 .end div{display:grid;min-width:0}.end span{font-size:var(--fs-3);font-weight:600;color:var(--ink-2)}.end b{font-size:1.15rem;font-weight:600;line-height:1.25;color:var(--ink)}.end em{font-style:normal;font-size:var(--fs-3);color:var(--ink-2)}
 .at.warn .ico{background:#fdecc8;color:#8a4b00}.at.warn span,.at.key span{color:var(--ink);font-weight:500}.at.warn b{color:#8a4b00;font-weight:600}.at.key b{font-weight:600}
+.ats .grp:first-child{margin-top:0}.ats .grp{margin-top:9px}
+.at.na b{font-family:inherit;color:var(--ink-2);font-weight:400}
+@media (max-height:940px){.at{padding:2px 0}.at .ico{width:23px;height:23px;padding:4px}.ats .grp{margin-top:6px}.ats + .mini .mc{height:88px}}

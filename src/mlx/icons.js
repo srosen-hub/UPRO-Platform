@@ -18,6 +18,11 @@ const MLIcons = (() => {
     cycle: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
     lost: '<path d="M4 6l6 6 3-3 7 8M20 12v5h-5"/>',
     pump: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9M17.5 9v6"/>',
+    check: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.2l2.8 2.8L16 9.5"/>',
+    sat: '<path d="M3 19h18M4 16c3 0 4-9 8-9h8M12 4v.2M16 4v.2M20 4v.2"/>',
+    trend: '<path d="M4 5v15h16M7.5 9l4 3 3 0 4.5 4"/>',
+    fuel: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/>',
+    thermo: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2M12 3.5v1.5M19 12h1.5M3.5 12H5"/><circle cx="12" cy="12" r="5.5"/>',
     // end uses
     ev: '<path d="M4 16v-3.5l2-5A2 2 0 0 1 7.9 6h8.2A2 2 0 0 1 18 7.5l2 5V16M4 16h16v2.5h-3V16M4 16v2.5h3V16M13 8l-2.5 3.5h3L11 15"/>',
     cool: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',

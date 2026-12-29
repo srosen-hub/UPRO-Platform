@@ -118,7 +118,8 @@ const MLStats = (() => {
       for (let k = 15; k < S.length - 15; k++) { const x = share(S.slice(0, k)), y = share(S.slice(k)), g = Math.abs(x - y) * Math.sqrt(k * (S.length - k)) / S.length; if (!best || g > best.g) best = { g, k, x, y, d: S[k].d }; }
       while (best && best.k < S.length - 5 && S[best.k].pk / S[best.k].e > 0.25) { best.k++; best.d = S[best.k].d; }
       const changed = best && Math.abs(best.x - best.y) > 0.2 ? best : null;
-      return { S, first, kw, type: kw < 3.5 ? "L1" : "L2", dur: avg(S.map(s => s.b - s.a)), freq: S.length / weeks, peak: share(S), e: S.reduce((x, s) => x + s.e, 0), changed,
+      const wk = Array.from({ length: Math.floor(weeks) }, (_, w) => S.filter(s => Math.floor((s.d - first) / 7) === w));
+      return { S, first, perWeek: median(wk.map(l => l.length)), hrsWeek: median(wk.map(l => l.reduce((x, s) => x + s.b - s.a, 0))), kw, type: kw < 3.5 ? "L1" : "L2", dur: avg(S.map(s => s.b - s.a)), freq: S.length / weeks, peak: share(S), e: S.reduce((x, s) => x + s.e, 0), changed,
         win: window24(profile24(D, "ev", changed ? changed.d : 0)), winBefore: changed ? window24(profile24(D, "ev", first, changed.d)) : null };
     });
   }
@@ -140,11 +141,26 @@ const MLStats = (() => {
       return { pts, cool, heat, cyc, aux: D.hv.aux };
     });
   }
+  /* HVAC efficiency, following the published AWB rules:
+     efficiency   High, Medium, Low, Very Low for 0, 1, 2, 3 of: short cycling, pre-saturation, saturation
+                  (saturation implies pre-saturation; pre-saturation alone has no published threshold, so it is not modeled)
+     short cycling   months of the last 12 with short cycling: 1-3 Low, 4-7 Medium, 8-10 High, more Very High
+     saturation   a temperature only when at least half of the 12 months are saturated
+     degradation   needs 3 years of history, so it cannot be reported from this one-year dataset */
+  function effAttr(D, id) {
+    return once(D.id + "eff" + id, () => {
+      const m = Array.from({ length: 12 }, () => ({ use: 0, starts: 0, full: 0, t: [] })), T = dailyT(D);
+      for (let d = 0; d < DAYS; d++) { const x = m[MLData.date(d).getUTCMonth()], on = D.hv.on[id][d]; if (on < 60) continue; x.use++; if (id === "cool" && on / Math.max(1, D.hv.starts[d]) < 15) x.starts++; if (on >= 1410) { x.full++; x.t.push(T[d]); } }
+      const sc = m.filter(x => x.use >= 5 && x.starts / x.use > 0.5).length, sat = m.filter(x => x.full >= 5);
+      const temp = sat.length >= 6 ? Math.round(median(sat.flatMap(x => x.t)) / 5) * 5 : null;
+      return { eff: ["High", "Medium", "Low", "Very low"][(sc > 0) + (sat.length ? 2 : 0)], sc, range: sc === 0 ? null : sc <= 3 ? "Low" : sc <= 7 ? "Medium" : sc <= 10 ? "High" : "Very high", temp };
+    });
+  }
   function whAttr(D) {
     return once(D.id + "whA", () => {
       const S = sessions(D, "wh"), big = S.filter(s => s.e > 0.7), hr = (s) => (s.a % PER) / 4, act = new Set(big.map(s => s.d)).size;
       const am = big.filter(s => hr(s) >= 4 && hr(s) < 11), pm = big.filter(s => hr(s) >= 17);
-      return { S, n: big.length / act, dur: median(big.map(s => s.e / quant(S.map(x => x.mx), 0.9) * 4)), kw: quant(S.map(s => s.mx), 0.95), am: median(am.map(s => s.a % PER)), pm: median(pm.map(s => s.a % PER)), amDays: new Set(am.map(s => s.d)).size / act, pmDays: new Set(pm.map(s => s.d)).size / act, standby: S.length - big.length, kwh: kwh(D.wh.wh, 0, DAYS) };
+      return { S, n: big.length / act, dur: median(big.map(s => s.e / quant(S.map(x => x.mx), 0.9) * 4)), kw: quant(S.map(s => s.mx), 0.95), runs: S.length / new Set(S.map(s => s.d)).size, am: median(am.map(s => s.a % PER)), pm: median(pm.map(s => s.a % PER)), amDays: new Set(am.map(s => s.d)).size / act, pmDays: new Set(pm.map(s => s.d)).size / act, standby: S.length - big.length, kwh: kwh(D.wh.wh, 0, DAYS) };
     });
   }
   function poolAttr(D) {
@@ -186,5 +202,5 @@ const MLStats = (() => {
     });
   }
 
-  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, shape, dip, dips, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
+  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, shape, dip, dips, median, avg, quant, evAttr, hvacAttr, effAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
 })();

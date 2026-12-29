@@ -272,6 +272,9 @@ body.mlx-open{overflow:hidden}
 .end .ico{box-sizing:border-box;width:42px;height:42px;padding:8px;border-radius:var(--r);background:var(--c);color:#0a0f16}
 .end div{display:grid;min-width:0}.end span{font-size:var(--fs-3);font-weight:600;color:var(--ink-2)}.end b{font-size:1.15rem;font-weight:600;line-height:1.25;color:var(--ink)}.end em{font-style:normal;font-size:var(--fs-3);color:var(--ink-2)}
 .at.warn .ico{background:#fdecc8;color:#8a4b00}.at.warn span,.at.key span{color:var(--ink);font-weight:500}.at.warn b{color:#8a4b00;font-weight:600}.at.key b{font-weight:600}
+.ats .grp:first-child{margin-top:0}.ats .grp{margin-top:9px}
+.at.na b{font-family:inherit;color:var(--ink-2);font-weight:400}
+@media (max-height:940px){.at{padding:2px 0}.at .ico{width:23px;height:23px;padding:4px}.ats .grp{margin-top:6px}.ats + .mini .mc{height:88px}}
 </style></head><body>
 <div class="tip" id="tip" hidden></div>
 <script>(() => {"use strict";
@@ -348,11 +351,11 @@ const MLData = (() => {
     { id: "elec", code: "Premise 01", name: "All-electric home", desc: "Heat pump, EV, electric water heating and a pool pump", seed: 2773,
       lat: 41.5, wx: { mean: 51, amp: 23, diurnal: 15.5, front: 7 }, workday: [6.2, 7.9, 17.6, 22.6], wfh: 0.3, base: 0.2,
       ac: { kw: 2.7, cap: 2.7, tau: 15, sp: 75 }, hp: { kw: 2.9, cap: 2.9, aux: 4.8, sp: 69 }, wh: { kw: 4.5, showers: 3 },
-      pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
+      smart: true, pool: { kw: 1.4, open: [doy(4, 24), doy(10, 5)] },
       ev: { from: doy(3, 20), shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
     { id: "ev", code: "Premise 02", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
       lat: 39, wx: { mean: 56, amp: 21.5, diurnal: 17, front: 6.2 }, workday: [6.4, 8.1, 17.9, 22.9], wfh: 0.16, base: 0.17,
-      ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
+      ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, smart: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
       dryer: 2.6, vac: [[doy(3, 8), 7], [doy(8, 2), 9]] },
     { id: "cooling", code: "Premise 03", name: "High summer cooling demand", desc: "Air conditioner that short cycles, and a scheduled pool pump", seed: 9219,
       lat: 32.5, wx: { mean: 69, amp: 20, diurnal: 21, front: 4.6 }, workday: [6.1, 7.7, 17.3, 22.4], wfh: 0.38, base: 0.26,
@@ -436,7 +439,8 @@ const MLData = (() => {
 
     /* A short-cycling unit has a tight on/off band and too much capacity, so it stops before it runs efficiently:
        during the first 6 minutes of every run it draws full power but delivers little cooling. */
-    const hv = { starts: new Uint16Array(DAYS), runMin: 0, lost: 0, aux: 0 };
+    // on: minutes per day the unit runs, used for saturation (a unit that runs nonstop and cannot keep up)
+    const hv = { starts: new Uint16Array(DAYS), on: { cool: new Uint16Array(DAYS), heat: new Uint16Array(DAYS) }, runMin: 0, lost: 0, aux: 0 };
     /* space conditioning: one-node thermal model with a deadband thermostat, 3-minute steps */
     {
       let Tin = p.gas || p.hp ? 68 : 74, cool = false, heat = false, spD = 0, ran = 0, blower = false, aux = false;
@@ -453,7 +457,7 @@ const MLData = (() => {
         if (m3 > 63) { const bd = p.ac.short ? p.ac.short.band : 0.35; if (Tin > spC + bd && !cool) { cool = true; ran = 0; hv.starts[d]++; } if (Tin < spC - bd) cool = false; } else cool = false;
         if (cool) {
           const eff = p.ac.short && ran < 2 ? 1 - p.ac.short.loss : 1, w = p.ac.kw * (1 + 0.0105 * (To - 88)) * (1 + gauss() * 0.012) / 5;
-          dT -= p.ac.cap * eff * (1 - 0.007 * (To - 85)); kw.cool[i] += w; ran++; hv.runMin += 3; hv.lost += w * (1 - eff) / 4;
+          dT -= p.ac.cap * eff * (1 - 0.007 * (To - 85)); kw.cool[i] += w; ran++; hv.on.cool[d] += 3; hv.runMin += 3; hv.lost += w * (1 - eff) / 4;
         }
         // heating
         const spH = (p.hp ? p.hp.sp : 69) + spD * 0.6 + (occ[d].away ? -9 : asleep ? -3 : here ? 0 : -3.5);
@@ -461,6 +465,7 @@ const MLData = (() => {
           if (p.hp) {
             if (Tin < spH - 0.35) heat = true; if (Tin > spH + 0.35) { heat = false; aux = false; }
             if (heat) {
+              hv.on.heat[d] += 3;
               if (Tin < spH - 2.3 || To < 14) aux = true; if (Tin > spH - 0.9 && To > 16) aux = false;
               dT += p.hp.cap * (1 + 0.0125 * (To - 40)); kw.heat[i] += p.hp.kw * (1 - 0.004 * (To - 40)) * (1 + gauss() * 0.015) / 5;
               if (aux) { dT += 2.4; kw.heat[i] += p.hp.aux / 5; hv.aux += p.hp.aux / 20; }
@@ -710,7 +715,8 @@ const MLStats = (() => {
       for (let k = 15; k < S.length - 15; k++) { const x = share(S.slice(0, k)), y = share(S.slice(k)), g = Math.abs(x - y) * Math.sqrt(k * (S.length - k)) / S.length; if (!best || g > best.g) best = { g, k, x, y, d: S[k].d }; }
       while (best && best.k < S.length - 5 && S[best.k].pk / S[best.k].e > 0.25) { best.k++; best.d = S[best.k].d; }
       const changed = best && Math.abs(best.x - best.y) > 0.2 ? best : null;
-      return { S, first, kw, type: kw < 3.5 ? "L1" : "L2", dur: avg(S.map(s => s.b - s.a)), freq: S.length / weeks, peak: share(S), e: S.reduce((x, s) => x + s.e, 0), changed,
+      const wk = Array.from({ length: Math.floor(weeks) }, (_, w) => S.filter(s => Math.floor((s.d - first) / 7) === w));
+      return { S, first, perWeek: median(wk.map(l => l.length)), hrsWeek: median(wk.map(l => l.reduce((x, s) => x + s.b - s.a, 0))), kw, type: kw < 3.5 ? "L1" : "L2", dur: avg(S.map(s => s.b - s.a)), freq: S.length / weeks, peak: share(S), e: S.reduce((x, s) => x + s.e, 0), changed,
         win: window24(profile24(D, "ev", changed ? changed.d : 0)), winBefore: changed ? window24(profile24(D, "ev", first, changed.d)) : null };
     });
   }
@@ -732,11 +738,26 @@ const MLStats = (() => {
       return { pts, cool, heat, cyc, aux: D.hv.aux };
     });
   }
+  /* HVAC efficiency, following the published AWB rules:
+     efficiency   High, Medium, Low, Very Low for 0, 1, 2, 3 of: short cycling, pre-saturation, saturation
+                  (saturation implies pre-saturation; pre-saturation alone has no published threshold, so it is not modeled)
+     short cycling   months of the last 12 with short cycling: 1-3 Low, 4-7 Medium, 8-10 High, more Very High
+     saturation   a temperature only when at least half of the 12 months are saturated
+     degradation   needs 3 years of history, so it cannot be reported from this one-year dataset */
+  function effAttr(D, id) {
+    return once(D.id + "eff" + id, () => {
+      const m = Array.from({ length: 12 }, () => ({ use: 0, starts: 0, full: 0, t: [] })), T = dailyT(D);
+      for (let d = 0; d < DAYS; d++) { const x = m[MLData.date(d).getUTCMonth()], on = D.hv.on[id][d]; if (on < 60) continue; x.use++; if (id === "cool" && on / Math.max(1, D.hv.starts[d]) < 15) x.starts++; if (on >= 1410) { x.full++; x.t.push(T[d]); } }
+      const sc = m.filter(x => x.use >= 5 && x.starts / x.use > 0.5).length, sat = m.filter(x => x.full >= 5);
+      const temp = sat.length >= 6 ? Math.round(median(sat.flatMap(x => x.t)) / 5) * 5 : null;
+      return { eff: ["High", "Medium", "Low", "Very low"][(sc > 0) + (sat.length ? 2 : 0)], sc, range: sc === 0 ? null : sc <= 3 ? "Low" : sc <= 7 ? "Medium" : sc <= 10 ? "High" : "Very high", temp };
+    });
+  }
   function whAttr(D) {
     return once(D.id + "whA", () => {
       const S = sessions(D, "wh"), big = S.filter(s => s.e > 0.7), hr = (s) => (s.a % PER) / 4, act = new Set(big.map(s => s.d)).size;
       const am = big.filter(s => hr(s) >= 4 && hr(s) < 11), pm = big.filter(s => hr(s) >= 17);
-      return { S, n: big.length / act, dur: median(big.map(s => s.e / quant(S.map(x => x.mx), 0.9) * 4)), kw: quant(S.map(s => s.mx), 0.95), am: median(am.map(s => s.a % PER)), pm: median(pm.map(s => s.a % PER)), amDays: new Set(am.map(s => s.d)).size / act, pmDays: new Set(pm.map(s => s.d)).size / act, standby: S.length - big.length, kwh: kwh(D.wh.wh, 0, DAYS) };
+      return { S, n: big.length / act, dur: median(big.map(s => s.e / quant(S.map(x => x.mx), 0.9) * 4)), kw: quant(S.map(s => s.mx), 0.95), runs: S.length / new Set(S.map(s => s.d)).size, am: median(am.map(s => s.a % PER)), pm: median(pm.map(s => s.a % PER)), amDays: new Set(am.map(s => s.d)).size / act, pmDays: new Set(pm.map(s => s.d)).size / act, standby: S.length - big.length, kwh: kwh(D.wh.wh, 0, DAYS) };
     });
   }
   function poolAttr(D) {
@@ -778,7 +799,7 @@ const MLStats = (() => {
     });
   }
 
-  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, shape, dip, dips, median, avg, quant, evAttr, hvacAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
+  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, shape, dip, dips, median, avg, quant, evAttr, hvacAttr, effAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
 })();
 
 /* ---------- ML Intelligence Explorer · visualization components ---------- */
@@ -976,6 +997,11 @@ const MLIcons = (() => {
     cycle: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
     lost: '<path d="M4 6l6 6 3-3 7 8M20 12v5h-5"/>',
     pump: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="10" cy="12" r="4.5"/><path d="M10 7.5v9M5.5 12h9M17.5 9v6"/>',
+    check: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.2l2.8 2.8L16 9.5"/>',
+    sat: '<path d="M3 19h18M4 16c3 0 4-9 8-9h8M12 4v.2M16 4v.2M20 4v.2"/>',
+    trend: '<path d="M4 5v15h16M7.5 9l4 3 3 0 4.5 4"/>',
+    fuel: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/>',
+    thermo: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2M12 3.5v1.5M19 12h1.5M3.5 12H5"/><circle cx="12" cy="12" r="5.5"/>',
     // end uses
     ev: '<path d="M4 16v-3.5l2-5A2 2 0 0 1 7.9 6h8.2A2 2 0 0 1 18 7.5l2 5V16M4 16h16v2.5h-3V16M4 16v2.5h3V16M13 8l-2.5 3.5h3L11 15"/>',
     cool: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
@@ -1002,6 +1028,7 @@ const MLExplorer = (() => {
   const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
   const att = (icon, a, b, cls = "") => `<div class="at ${cls}">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
+  const grp = (t, rows) => `<div class="grp">${t}</div>${rows}`;
   const f1 = (v) => v.toFixed(1), n0 = (v) => Math.round(v).toLocaleString("en-US"), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
   const dateY = (d) => `${S.dLong(d)} 2025`, dm = (d) => S.dLong(d).split(" ").slice(1).join(" ");
 
@@ -1289,28 +1316,33 @@ const MLExplorer = (() => {
       const E = S.evAttr(d0), c = E.changed;
       if (E.first > 1) H.mark(E.first, `First charge at home, ${dm(E.first)}`); if (c) H.mark(c.d, `Charging time changes, ${dm(c.d)}`);
       p = `Each line is a charging session.${E.first > 1 ? ` The first one is on ${dm(E.first)}.` : ""}${c ? ` From ${dm(c.d)}, it usually runs ${E.win} instead of ${E.winBefore}.` : ""}`;
-      html = used + att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("count", "Charging sessions", `${E.S.length}, about ${n0(E.freq)} a week`) + att("length", "Average session", S.dur(E.dur)) + att("power", "Charging power", f1(E.kw) + " kW") + att("time", "Usual time", E.win);
+      html = grp("Equipment", att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("power", "Charger amplitude", f1(E.kw) + " kW") + (E.first > 1 ? att("count", "First charge at home", dm(E.first)) : ""))
+        + grp("Use", used + share + att("cycle", "Charging sessions per week", E.perWeek) + att("length", "Charging time per week", S.dur(E.hrsWeek)) + att("length", "Average session", S.dur(E.dur)) + att("time", "Usual time", E.win));
       if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
     } else if (a === "cool" || a === "heat") {
-      const Z = S.hvacAttr(d0), M = Z[a], warm = a === "cool", hp = !!d0.premise.hp, Y = warm ? Z.cyc : null, short = Y && Y.short;
-      p = short ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home. A healthy unit usually runs 15 minutes or more at a time."
+      const Z = S.hvacAttr(d0), M = Z[a], warm = a === "cool", hp = !!d0.premise.hp, X = S.effAttr(d0, a), bad = X.eff !== "High";
+      p = X.range && warm ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home."
         : hp ? warm ? "The heat pump cools the home when it is warm outside." : "The heat pump heats the home when it is cold outside. Electric backup heat helps on the coldest days." : warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside.";
-      html = (short ? att("alert", "Short cycling", "Detected", "warn") : "") + (hp ? att("pump", "Equipment", "Heat pump", "key") : "")
-        + (short ? att("cycle", "Starts per day in season", Math.round(Y.perDay)) + att("length", "Average run", `${Math.round(Y.run)} min`) + att("lost", "Energy lost at start-up", `${n0(Y.lost)} kWh, ${Math.round(Y.lost / e * 100)}%`) : "")
-        + used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (short ? "" : att("length", "Hours per day in season", f1(M.hours))) + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
+      html = grp("Efficiency", att(bad ? "alert" : "check", `${A.name} efficiency`, X.eff, bad ? "warn" : "") + att("cycle", "Short cycling", X.range ? `${X.range}, ${X.sc} of 12 months` : "None", X.range ? "warn" : "")
+          + (X.range ? att("lost", "Energy lost at start-up", `${n0(Z.cyc.lost)} kWh`, "warn") : "") + att("sat", "Saturation", X.temp == null ? "None" : `At ${X.temp}°F`) + att("trend", "Degradation", "Needs 3 years of data", "na"))
+        + grp("Equipment", (hp ? att("pump", "Heat pump", "Detected", "key") : "") + (warm ? "" : att("fuel", "Heating fuel type", "Electric")) + att("thermo", "Smart thermostat", d0.premise.smart ? "Detected" : "Not detected"))
+        + grp("Use", used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : ""));
       mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
       const W = S.whAttr(d0);
       p = "The tank reheats in short bursts, mostly in the morning and evening.";
-      html = used + share + att("power", "Power when heating", f1(W.kw) + " kW") + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm));
+      html = grp("Equipment", att("wh", "Water heater type", "Thermostat") + att("power", "Water heater rating", f1(W.kw) + " kW"))
+        + grp("Use", used + share + att("cycle", "Runs per day", f1(W.runs)) + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm)));
     } else if (a === "pool") {
       const O = S.poolAttr(d0), closed = S.kwh(ap, 0, 59) < 1;
       p = closed ? "The pump runs on a daily schedule while the pool is open and is off in winter." : "The pump runs on a daily schedule, with longer hours in summer.";
-      html = used + share + att("power", "Power when running", f1(O.kw) + " kW") + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer));
+      html = grp("Equipment", att("pool", "Pool pump type", "Single speed") + att("power", "Pool pump amplitude", f1(O.kw) + " kW"))
+        + grp("Use", used + share + att("cycle", "Runs per day", f1(O.runs)) + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer)));
     } else if (a === "solar") {
       const O = S.solarAttr(d0);
       p = "The panels generate during daylight. What the home does not use goes back to the grid.";
-      html = att("energy", "Generated in the year", n0(O.kwh) + " kWh") + att("home", "Used in the home", `${n0(O.self)} kWh`) + att("grid", "Sent to the grid", `${n0(O.exp)} kWh`) + att("power", "Highest output", f1(O.peak) + " kW");
+      html = grp("Equipment", att("solar", "Generation capacity", f1(d0.premise.solar.kwp) + " kW") + att("power", "Highest output", f1(O.peak) + " kW"))
+        + grp("Use", att("energy", "Generated in the year", n0(O.kwh) + " kWh") + att("home", "Used in the home", `${n0(O.self)} kWh`) + att("grid", "Sent to the grid", `${n0(O.exp)} kWh`));
       mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), A.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
     } else if (a === "ao") {
       p = "This is power the home uses all the time, such as routers, clocks and devices on standby.";

@@ -13,6 +13,7 @@ const MLExplorer = (() => {
   const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
   const att = (icon, a, b, cls = "") => `<div class="at ${cls}">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
+  const grp = (t, rows) => `<div class="grp">${t}</div>${rows}`;
   const f1 = (v) => v.toFixed(1), n0 = (v) => Math.round(v).toLocaleString("en-US"), kwT = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} kW`;
   const dateY = (d) => `${S.dLong(d)} 2025`, dm = (d) => S.dLong(d).split(" ").slice(1).join(" ");
 
@@ -300,28 +301,33 @@ const MLExplorer = (() => {
       const E = S.evAttr(d0), c = E.changed;
       if (E.first > 1) H.mark(E.first, `First charge at home, ${dm(E.first)}`); if (c) H.mark(c.d, `Charging time changes, ${dm(c.d)}`);
       p = `Each line is a charging session.${E.first > 1 ? ` The first one is on ${dm(E.first)}.` : ""}${c ? ` From ${dm(c.d)}, it usually runs ${E.win} instead of ${E.winBefore}.` : ""}`;
-      html = used + att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("count", "Charging sessions", `${E.S.length}, about ${n0(E.freq)} a week`) + att("length", "Average session", S.dur(E.dur)) + att("power", "Charging power", f1(E.kw) + " kW") + att("time", "Usual time", E.win);
+      html = grp("Equipment", att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("power", "Charger amplitude", f1(E.kw) + " kW") + (E.first > 1 ? att("count", "First charge at home", dm(E.first)) : ""))
+        + grp("Use", used + share + att("cycle", "Charging sessions per week", E.perWeek) + att("length", "Charging time per week", S.dur(E.hrsWeek)) + att("length", "Average session", S.dur(E.dur)) + att("time", "Usual time", E.win));
       if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
     } else if (a === "cool" || a === "heat") {
-      const Z = S.hvacAttr(d0), M = Z[a], warm = a === "cool", hp = !!d0.premise.hp, Y = warm ? Z.cyc : null, short = Y && Y.short;
-      p = short ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home. A healthy unit usually runs 15 minutes or more at a time."
+      const Z = S.hvacAttr(d0), M = Z[a], warm = a === "cool", hp = !!d0.premise.hp, X = S.effAttr(d0, a), bad = X.eff !== "High";
+      p = X.range && warm ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home."
         : hp ? warm ? "The heat pump cools the home when it is warm outside." : "The heat pump heats the home when it is cold outside. Electric backup heat helps on the coldest days." : warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside.";
-      html = (short ? att("alert", "Short cycling", "Detected", "warn") : "") + (hp ? att("pump", "Equipment", "Heat pump", "key") : "")
-        + (short ? att("cycle", "Starts per day in season", Math.round(Y.perDay)) + att("length", "Average run", `${Math.round(Y.run)} min`) + att("lost", "Energy lost at start-up", `${n0(Y.lost)} kWh, ${Math.round(Y.lost / e * 100)}%`) : "")
-        + used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (short ? "" : att("length", "Hours per day in season", f1(M.hours))) + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : "");
+      html = grp("Efficiency", att(bad ? "alert" : "check", `${A.name} efficiency`, X.eff, bad ? "warn" : "") + att("cycle", "Short cycling", X.range ? `${X.range}, ${X.sc} of 12 months` : "None", X.range ? "warn" : "")
+          + (X.range ? att("lost", "Energy lost at start-up", `${n0(Z.cyc.lost)} kWh`, "warn") : "") + att("sat", "Saturation", X.temp == null ? "None" : `At ${X.temp}°F`) + att("trend", "Degradation", "Needs 3 years of data", "na"))
+        + grp("Equipment", (hp ? att("pump", "Heat pump", "Detected", "key") : "") + (warm ? "" : att("fuel", "Heating fuel type", "Electric")) + att("thermo", "Smart thermostat", d0.premise.smart ? "Detected" : "Not detected"))
+        + grp("Use", used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : ""));
       mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
       const W = S.whAttr(d0);
       p = "The tank reheats in short bursts, mostly in the morning and evening.";
-      html = used + share + att("power", "Power when heating", f1(W.kw) + " kW") + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm));
+      html = grp("Equipment", att("wh", "Water heater type", "Thermostat") + att("power", "Water heater rating", f1(W.kw) + " kW"))
+        + grp("Use", used + share + att("cycle", "Runs per day", f1(W.runs)) + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm)));
     } else if (a === "pool") {
       const O = S.poolAttr(d0), closed = S.kwh(ap, 0, 59) < 1;
       p = closed ? "The pump runs on a daily schedule while the pool is open and is off in winter." : "The pump runs on a daily schedule, with longer hours in summer.";
-      html = used + share + att("power", "Power when running", f1(O.kw) + " kW") + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer));
+      html = grp("Equipment", att("pool", "Pool pump type", "Single speed") + att("power", "Pool pump amplitude", f1(O.kw) + " kW"))
+        + grp("Use", used + share + att("cycle", "Runs per day", f1(O.runs)) + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer)));
     } else if (a === "solar") {
       const O = S.solarAttr(d0);
       p = "The panels generate during daylight. What the home does not use goes back to the grid.";
-      html = att("energy", "Generated in the year", n0(O.kwh) + " kWh") + att("home", "Used in the home", `${n0(O.self)} kWh`) + att("grid", "Sent to the grid", `${n0(O.exp)} kWh`) + att("power", "Highest output", f1(O.peak) + " kW");
+      html = grp("Equipment", att("solar", "Generation capacity", f1(d0.premise.solar.kwp) + " kW") + att("power", "Highest output", f1(O.peak) + " kW"))
+        + grp("Use", att("energy", "Generated in the year", n0(O.kwh) + " kWh") + att("home", "Used in the home", `${n0(O.self)} kWh`) + att("grid", "Sent to the grid", `${n0(O.exp)} kWh`));
       mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), A.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
     } else if (a === "ao") {
       p = "This is power the home uses all the time, such as routers, clocks and devices on standby.";
