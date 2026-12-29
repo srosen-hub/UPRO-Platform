@@ -43,7 +43,7 @@ const MLExplorer = (() => {
   };
   const st = { premise: MLData.PREMISES[0].id, day: null, stage: 0, ev: null, hidden: new Set(), iso: null, app: null, mode: "single", temp: false };
   let root = null, stop = null, ctx = {};
-  const D = () => MLData.get(st.premise), k = () => innerWidth >= 1700 && innerHeight >= 940 ? 1.14 : 1, q$ = (s) => $(s, root);
+  const D = () => MLData.get(st.premise), k = () => clamp(Math.min(innerWidth / 1366, innerHeight / 690), 1, 1.8), q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
   const att = (icon, a, b, cls = "") => `<div class="at ${cls}">${MLIcons(icon)}<span>${a}</span><b>${b}</b></div>`;
   const grp = (t, rows) => `<div class="grp">${t}</div>${rows}`;
@@ -129,8 +129,19 @@ const MLExplorer = (() => {
       viz.classList.add("moving"); stop = V.morph(viz, { img: ctx.heat.cv, img2, from: h, to: a, row: rowPos, chart, vals, cols, y: v => oy + F.y(v), back: true, ms: 900 }, settle);
     } else if (ctx.enter) ctx.enter();
   }
+  /* scale the page with the window: text, spacing and icons are in rem. Height breakpoints move with the scale. */
+  let tall = null;
+  function scale() {
+    document.documentElement.style.fontSize = 16 * k() + "px";
+    tall = tall || [...document.styleSheets].flatMap(z => { try { return [...z.cssRules]; } catch { return []; } }).filter(z => z.media && /max-height/.test(z.media.mediaText)).map(z => [z, parseFloat(z.media.mediaText.match(/max-height:\s*([\d.]+)/)[1])]);
+    tall.forEach(([z, h]) => { z.media.mediaText = `(max-height:${Math.round(h * k())}px)`; });
+  }
   function render() {
-    clear(); hideTip(); ctx = {};
+    scale(); let q = 1; const side = q$("#mx-side"), min = 1 / k(); draw(q);
+    for (let i = 0; i < 6 && q > min && side.scrollHeight > side.clientHeight; i++) { q = Math.max(min, q * Math.min(0.97, side.clientHeight / side.scrollHeight + 0.01)); draw(q); }
+  }
+  function draw(q) {
+    clear(); hideTip(); ctx = {}; q$("#mx-side").style.setProperty("--q", q);
     const s = STAGES[st.stage], P = D().premise, viz = q$("#mx-viz");
     viz.className = "mx-viz"; viz.innerHTML = "";
     q$("#mx-side").innerHTML = `<div class="side-h"><h2>${s.h}</h2><p>${s.p(D())}</p></div><div class="side-b" id="mx-sb"></div>`;
@@ -255,7 +266,7 @@ const MLExplorer = (() => {
     const a = cur.a - lo, b = Math.min(cur.b - lo, n), seg = v.slice(a, b), base = seg.map((x, i) => cur.dip ? 0 : Math.min(x, cur.bg(cur.a + i))), xa = F.x(a), xb = F.x(b);
     F.body.insertBefore(G("path", { d: V.bandPath(cur.dip ? seg.map(x => Math.min(0, x)) : base, cur.dip ? base : seg, i => F.x(a + i), F.y), class: cur.dip ? "pt-d" : "pt-f" }), line);
     const bg = cur.dip ? 0 : (cur.bgA + cur.bgB) / 2, lvl = bg + cur.inc, r = 8.5 * k(), A = {}, R = F.M.l + F.w;
-    const grp = (id) => A[id] = G("g", { class: "an" }, F.over), badge = (g, x, y, t) => { G("circle", { cx: x, cy: y, r, class: "bd" }, g); T(g, x, y + 3.9, t, "bd-t", "middle"); };
+    const grp = (id) => A[id] = G("g", { class: "an" }, F.over), badge = (g, x, y, t) => { G("circle", { cx: x, cy: y, r, class: "bd" }, g); T(g, x, y + 3.9 * k(), t, "bd-t", "middle"); };
     const left = xa - r - 9 > F.M.l, x1 = left ? xa - 6 : xb + 6, d1 = left ? -1 : 1, right = xb + 2 * r + 12 < R;
     const C = cur.dip ? null : S.shape(d0, cur);
     let g = grp(1); G("path", { d: `M${x1 - 4},${F.y(bg)}h8M${x1},${F.y(bg)}V${F.y(lvl)}M${x1 - 4},${F.y(lvl)}h8`, class: "dim-l" }, g); badge(g, x1 + d1 * (r + 5), F.y(bg + cur.inc * 0.45), 1);
