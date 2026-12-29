@@ -22,7 +22,7 @@ src/base.css     design tokens and base rules shared with the portal
 src/mlx/         the explorer, same files as in the portal
   data.js        synthetic premises: 365 days x 96 intervals per appliance (header documents how to
                  swap in production outputs)
-  analysis.js    event detection, measured characteristics, attributes, recommended days
+  analysis.js    event detection, measured characteristics, attributes, example days
   charts.js      heatmap and its color scales, SVG chart frame, heatmap to load curve transition
   engines.js     the six engine examples in stage 6
   explorer.js    shell, shared state, stages, comparison, drawer
