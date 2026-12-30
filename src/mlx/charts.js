@@ -68,7 +68,7 @@ const MLViz = (() => {
   function AnnualHeatmap(host, o) {
     host.innerHTML = "";
     const box = host.getBoundingClientRect(), W = Math.floor(box.width), Hh = Math.floor(box.height), big = !o.compact, k = o.k || 1;
-    const M = big ? { l: 64 * k, r: 10, t: 6, b: 46 * k } : { l: 34 * k, r: 8, t: 2, b: 24 * k };
+    const M = big ? { l: 40 * k, r: 12 * k, t: 6, b: 26 * k } : { l: 34 * k, r: 8, t: 2, b: 24 * k };
     const w = Math.max(40, W - M.l - M.r), h = Math.max(80, Hh - M.t - M.b);
     const cv = el("canvas", { class: "hm-cv", role: "img", "aria-label": o.label || "Annual energy consumption heatmap, 365 days by 96 intervals" });
     cv.style.left = M.l + "px"; cv.style.top = M.t + "px"; host.append(cv);
@@ -76,14 +76,11 @@ const MLViz = (() => {
     const s = svgEl("svg", { width: W, height: Hh, class: "ov" }, host), rowY = (d) => M.t + d / DAYS * h, rowH = h / DAYS;
     const cid = "hc" + Math.random().toString(36).slice(2, 8), clip = G("clipPath", { id: cid }, s), inside = `url(#${cid})`; // keeps lines inside the rounded corners
     G("rect", { x: M.l, y: M.t, width: w, height: h, rx: big ? 4 : 3 }, clip);
-    const seps = G("g", { "clip-path": inside }, s);
     MON.forEach((m, i) => {
       const a = MLData.doy(i + 1, 1), b = i < 11 ? MLData.doy(i + 2, 1) : DAYS;
-      if (i) G("line", { x1: M.l, x2: M.l + w, y1: rowY(a), y2: rowY(a), class: "sep" }, seps);
-      T(s, M.l - 9, rowY((a + b) / 2) + 4, m, big ? "axl" : "axs", "end");
+      if (big || i % 3 === 0) T(s, M.l - 9, rowY((a + b) / 2) + 4, m, big ? "axl" : "axs", "end");
     });
-    const tk = big ? (w > 560 * k ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24]) : [6, 18];
-    if (big) { T(s, M.l + w / 2, M.t + h + 39 * k, "Hour of day", "axt", "middle"); const x = 16 * k, y = M.t + h / 2, t = T(s, x, y, "Month", "axt", "middle"); t.setAttribute("transform", `rotate(-90 ${x} ${y})`); }
+    const tk = big ? (w > 560 * k ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24]) : [];
     tk.forEach(t => { const x = M.l + t / 24 * w; G("line", { x1: x, x2: x, y1: M.t + h, y2: M.t + h + 4, class: "tick" }, s); T(s, x, M.t + h + 18 * k, clock(t), big ? "axl" : "axs", t === 0 ? "start" : t === 24 ? "end" : "middle"); });
     const marks = G("g", {}, s), dimG = G("g", { "clip-path": inside }, s), selG = G("g", {}, s), hovG = G("g", { opacity: 0, class: "hov" }, s);
     G("rect", { x: M.l - 1, width: w + 2, height: Math.max(3, rowH + 2), class: "hov-row" }, hovG);
@@ -103,6 +100,7 @@ const MLViz = (() => {
         const d = Math.floor(i / PER), q = i % PER; hovG.setAttribute("opacity", 1);
         hovG.firstChild.setAttribute("y", rowY(d) - 1); cell.setAttribute("x", M.l + q / PER * w - 1); cell.setAttribute("y", rowY(d) - 1.5);
       },
+      flag(days) { days.forEach(d => G("rect", { x: M.l + w + 4 * k, y: rowY(d), width: 5 * k, height: rowH + 0.4, class: "flag" }, marks)); }, // small marks beside the rows
       mark(d, text) { const y = rowY(d); G("line", { x1: M.l, x2: M.l + w, y1: y, y2: y, class: "mark-l" }, marks); const t = T(marks, M.l + 8, y - 6, text, "halo"); if (y < 24) t.setAttribute("y", y + 15); const b = t.getBBox(); marks.insertBefore(G("rect", { x: b.x - 5, y: b.y - 2, width: b.width + 10, height: b.height + 4, class: "mark-b" }), t); },
     };
     const hit = G("rect", { x: M.l, y: M.t, width: w, height: h, class: "hit" }, s);
@@ -117,8 +115,8 @@ const MLViz = (() => {
   /* vertical color scale, drawn to the right of a heatmap, with ticks at their true positions.
      items: [{ stops, title, neg, max }]; neg adds the net export scale below zero */
   function legend(items) {
-    const ticksOf = (m) => ({ 0.6: [0, 0.1, 0.3, 0.6], 1: [0, 0.1, 0.25, 0.5, 1], 3: [0, 0.5, 1, 2, 3], 4: [0, 0.5, 1, 2, 4], 6: [0, 1, 2, 4, 6], 8: [0, 1, 2, 4, 8], 10: [0, 1, 2, 4, 7, 10], 12: [0, 1, 2, 4, 8, 12] }[m]), grad = (a, dir) => `linear-gradient(${dir},${a.join(",")})`;
-    const seg = (a, neg, top = VMAX) => `<span class="lg-seg${neg ? " neg" : ""}"><i style="background:${grad(a, neg ? "180deg" : "0deg")}"></i>${(neg ? [2, 8] : ticksOf(top)).map(t => `<em style="top:${(neg ? pos(t) : 1 - pos(t, top)) * 100}%">${neg ? "−" + t : t === top ? t + "+" : t}</em>`).join("")}</span>`;
+    const ticksOf = (m) => ({ 0.6: [0, 0.2, 0.6], 1: [0, 0.3, 1], 3: [0, 1, 3], 4: [0, 1, 4], 6: [0, 2, 6], 8: [0, 2, 8], 10: [0, 3, 10], 12: [0, 1, 4, 12] }[m]), grad = (a, dir) => `linear-gradient(${dir},${a.join(",")})`;
+    const seg = (a, neg, top = VMAX) => `<span class="lg-seg${neg ? " neg" : ""}"><i style="background:${grad(a, neg ? "180deg" : "0deg")}"></i>${(neg ? [4] : ticksOf(top)).map(t => `<em style="top:${(neg ? pos(t) : 1 - pos(t, top)) * 100}%">${neg ? "−" + t : t === top ? t + "+" : t}</em>`).join("")}</span>`;
     return `<div class="lg">${items.map(z => `<div class="lg-b"><span class="lg-t">${z.title}</span>${seg(z.stops, false, z.max)}${z.neg ? seg(EXPORT, true) + '<span class="lg-t x">Sent to the grid</span>' : ""}</div>`).join("")}<span class="lg-m"><b style="background:${MISSING}"></b>No data</span></div>`;
   }
 
@@ -133,10 +131,10 @@ const MLViz = (() => {
     const F = { s, W, H, M, w, h, n, y0: o.y0 || 0, y1: o.y1, host };
     F.x = (i) => M.l + i / n * w; F.y = (v) => M.t + (F.y1 - v) / (F.y1 - F.y0) * h;
     F.grid = G("g", {}, s); F.body = G("g", {}, s); F.over = G("g", {}, s);
-    const span = F.y1 - F.y0, tick = o.tick || (span <= 3 ? 0.5 : span <= 6 ? 1 : span <= 14 ? 2 : 4), px = h / (span / tick), tt = px < 20 ? tick * 2 : tick;
+    const span = F.y1 - F.y0, tick = o.tick || (span <= 3 ? 1 : span <= 8 ? 2 : span === 10 || span > 16 ? 5 : 4), px = h / (span / tick), tt = px < 20 ? tick * 2 : tick;
     for (let v = Math.ceil(F.y0 / tt) * tt; v <= F.y1 + 1e-6; v += tt) { const yy = F.y(v); G("line", { x1: M.l, x2: M.l + w, y1: yy, y2: yy, class: Math.abs(v) < 1e-9 ? "ax" : "gr" }, F.grid); T(F.grid, M.l - 8, yy + 4, (o.fy || (z => String(+z.toFixed(1)).replace("-", "−")))(v), "", "end"); }
     if (o.unit) T(F.grid, M.l - 8, M.t - 13 * (o.k || 1), o.unit, "", "end");
-    if (o.hours !== false) { const st = n / PER * 24 > 26 ? 3 : w > 520 ? 3 : 6; for (let t = 0; t <= n / 4; t += st) { const x = F.x(t * 4); G("line", { x1: x, x2: x, y1: M.t + h, y2: M.t + h + 4, class: "tick" }, F.grid); T(F.grid, x, M.t + h + 17 * k, clock(t), "", t === 0 ? "start" : t * 4 >= n ? "end" : "middle"); } }
+    if (o.hours !== false) { const st = 6; for (let t = 0; t <= n / 4; t += st) { const x = F.x(t * 4); G("line", { x1: x, x2: x, y1: M.t + h, y2: M.t + h + 4, class: "tick" }, F.grid); T(F.grid, x, M.t + h + 17 * k, clock(t), "", t === 0 ? "start" : t * 4 >= n ? "end" : "middle"); } }
     F.hover = (fn) => {
       const l = G("line", { y1: M.t, y2: M.t + h, class: "cross", opacity: 0 }, F.over), c = G("circle", { r: 4, class: "dot", opacity: 0 }, F.over), r = G("rect", { x: M.l, y: M.t, width: w, height: h, class: "hit" }, F.over);
       r.addEventListener("mousemove", e => { const q = clamp(Math.floor((e.clientX - r.getBoundingClientRect().left) / w * n), 0, n - 1), res = fn(q, e); l.setAttribute("x1", F.x(q + 0.5)); l.setAttribute("x2", F.x(q + 0.5)); l.setAttribute("opacity", 1); if (res && res.v != null) { c.setAttribute("cx", F.x(q + 0.5)); c.setAttribute("cy", F.y(res.v)); c.setAttribute("opacity", 1); } if (res) showTip(res.html, e.clientX, e.clientY); });

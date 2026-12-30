@@ -16,6 +16,8 @@ const MLExplorer = (() => {
     ["survey", "Customer surveys", "Customers tell us which appliances they have.", ["Hundreds of thousands of home profiles", "Collected in the utility's web portal", "Still growing"], "What is in the home"],
     ["records", "Utility records", "Utilities share what they already know about their customers' homes.", ["Known EVs and equipment lists", "Rebate and program participants", "Used to tune models for each territory"], "What is in the home"],
   ];
+  /* how much the models have been run and how often they are checked: accuracy report, November 2026 */
+  const SCALE = [["38M+", "meters analyzed"], ["2B+", "days of home energy use split by appliance"], ["6 to 8 months", "between tests of every model"]];
   /* published accuracy, residential: webdocs "Disaggregation Technology". Each cell is value, or [value, plus or minus] in percent.
      Order: precision, recall, accuracy, false positive rate, energy estimate (100 - MAPE), days of data */
   const ACC = {
@@ -41,7 +43,7 @@ const MLExplorer = (() => {
     ref: ["Fridge", "M0 18H3V13H7V18H11V13H15V18H19V13H23V18H27V13H31V18H35V13H39V18H43V13H47V18H48", "Small, even cycles all day and night"],
     light: ["Lighting", "M0 18H7V14H13V18H31V15H34V11H43V15H45V18H48", "Low power, morning and evening"],
   };
-  const st = { premise: MLData.PREMISES[0].id, day: null, stage: 0, ev: null, hidden: new Set(), iso: null, app: null, mode: "single", temp: false };
+  const st = { premise: MLData.PREMISES[0].id, day: null, stage: 0, ev: null, hidden: new Set(), iso: null, app: null, mode: "single", temp: false, apps: false };
   let root = null, stop = null, ctx = {};
   const D = () => MLData.get(st.premise), k = () => 1 + (clamp(Math.min(innerWidth / 1366, innerHeight / 690), 1, 1.8) - 1) / 2, q$ = (s) => $(s, root);
   const row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
@@ -59,7 +61,8 @@ const MLExplorer = (() => {
         <div class="mx-pb">${[["gt", "check", "Ground truth sources"], ["ac", "target", "Published accuracy"]].map(([id, ic, t]) => `<button type="button" class="mb" id="mx-${id}" data-o="${id}" aria-expanded="false" aria-controls="mx-${id}-p">${MLIcons(ic)}${t}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>`).join("")}</div>
         <section class="gt" id="mx-gt-p" aria-label="Ground truth sources" hidden><div class="gt-h"><div><h2>Ground truth sources</h2><p>Ground truth is a verified record of what was in a home and what it used. We use it to train the models and check their results.</p></div><button type="button" class="mb" data-c="gt">Close</button></div>
           <div class="gt-g">${TRUTH.map(([ic, t, d, l, c]) => `<article>${MLIcons(ic)}<h3>${t}</h3><p>${d}</p><ul>${l.map(x => `<li>${x}</li>`).join("")}</ul><div class="gt-c"><span>Checks</span><b>${c}</b></div></article>`).join("")}</div>
-          <p class="gt-f">Every model is tested again every 6 to 8 months. A new version is released only if it meets our published accuracy.</p></section>
+          <dl class="gt-s">${SCALE.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join("")}</dl>
+          <p class="gt-f">A new version of a model is released only if it meets our published accuracy.</p></section>
         <section class="gt" id="mx-ac-p" aria-label="Published accuracy" hidden><div class="gt-h"><div><h2>Published accuracy</h2><p>Model results compared with ground truth, by appliance and meter reading interval.</p></div><div class="gt-t"><div class="chs" role="group" aria-label="Meter reading interval">${[15, 30, 60].map(m => `<button type="button" data-m="${m}">${m} minute</button>`).join("")}</div><button type="button" class="mb" data-c="ac">Close</button></div></div>
           <table class="ct ac"></table><p class="gt-n"></p></section></div>
       <main class="mx-main"><div class="mx-viz" id="mx-viz"></div><aside class="mx-side" id="mx-side" aria-live="polite"></aside></main>
@@ -103,7 +106,7 @@ const MLExplorer = (() => {
   }
   function open() { build(); defaults(); render(); }
   function defaults() { st.day = (S.examples(D()).find(x => x.main) || S.examples(D())[0]).d; st.ev = null; st.hidden = new Set(); st.iso = null; st.app = S.present(D()).includes("ev") ? "ev" : D().solar ? "solar" : "cool"; st.mode = "single"; }
-  function reset() { st.premise = MLData.PREMISES[0].id; st.temp = false; defaults(); st.stage = 0; render(); }
+  function reset() { st.premise = MLData.PREMISES[0].id; st.temp = st.apps = false; defaults(); st.stage = 0; render(); }
   function setPremise(id) { st.premise = id; defaults(); closeMenus(); render(); }
   function setDay(d) { st.day = clamp(d, 0, DAYS - 1); st.ev = null; render(); }
   function clear() { if (stop) { const s = stop; stop = null; s(); } }
@@ -166,7 +169,7 @@ const MLExplorer = (() => {
     viz.innerHTML = `<div class="hmr"><div class="hm-host"></div>${V.legend([{ stops: V.RAMP, title: "Average demand, kW", neg: !!d0.solar }])}</div>`;
     ctx.heat = V.AnnualHeatmap($(".hm-host", viz), { shade: V.shader(d0, "net"), sel: st.day, k: k(), onHover: (i, e) => heatTip(d0, i, e), onSelect: (d) => { st.day = d; st.ev = null; go(1); } });
     sb.innerHTML = `<div class="grp">Example days</div><div class="recs">${S.examples(d0).map(r => `<button type="button" data-d="${r.d}" aria-pressed="${r.d === st.day}"><b>${r.label}</b><span>${S.dLong(r.d)}</span></button>`).join("")}</div>
-      <p class="note">Click an example or any row in the chart to open that day. Gray means no reading was received.</p>`;
+      <p class="note">Click an example or any row in the chart to open that day.</p>`;
     sb.querySelectorAll("[data-d]").forEach(b => {
       b.addEventListener("click", () => { st.day = +b.dataset.d; st.ev = null; ctx.heat.select(st.day); go(1); });
       b.addEventListener("mouseenter", () => ctx.heat.hover(+b.dataset.d * PER)); b.addEventListener("mouseleave", () => ctx.heat.hover(null));
@@ -216,9 +219,9 @@ const MLExplorer = (() => {
   }
 
   /* outdoor temperature over a day chart, with its own axis on the right in the color of the line */
-  function tempLine(F, t) {
+  function tempLine(F, t, axis = true) {
     const lo = Math.floor(Math.min(...t) / 10) * 10, hi = Math.max(Math.ceil(Math.max(...t) / 10) * 10, lo + 20), x1 = F.M.l + F.w, ty = (z) => F.M.t + (hi - z) / (hi - lo) * F.h, step = hi - lo > 40 ? 10 : 5;
-    G("path", { d: t.map((z, i) => `${i ? "L" : "M"}${F.x(i + 0.5).toFixed(1)},${ty(z).toFixed(1)}`).join(""), class: "tmp" }, F.over);
+    G("path", { d: t.map((z, i) => `${i ? "L" : "M"}${F.x(i + 0.5).toFixed(1)},${ty(z).toFixed(1)}`).join(""), class: "tmp" }, F.over); if (!axis) return ty;
     G("line", { x1, x2: x1, y1: F.M.t, y2: F.M.t + F.h, class: "tmp-x" }, F.grid);
     for (let z = lo; z <= hi; z += step) { G("line", { x1, x2: x1 + 4, y1: ty(z), y2: ty(z), class: "tmp-x" }, F.grid); T(F.grid, x1 + 8, ty(z) + 4, String(z), "tmp-t"); }
     T(F.grid, x1 + 8, F.M.t - 13 * k(), "°F", "tmp-t");
@@ -229,15 +232,25 @@ const MLExplorer = (() => {
      The chart stays in the meter's own color here. Appliance colors belong to stage 4. */
   function stageFeatures(viz, sb) {
     viz.classList.add("sig");
-    const d0 = D(), lo = st.day * PER, dip = S.dip(d0, st.day), evs = S.events(d0, st.day).filter(e => e.app !== "other").concat(dip ? [dip] : []).sort((a, b) => a.a - b.a);
-    const cur = evs.find(e => e.id === st.ev) || evs.filter(e => e.app === "ev").sort((a, b) => b.e - a.e)[0] || [...evs].sort((a, b) => b.e - a.e)[0];
-    const n = Math.min(PER + 36, Math.max(PER, Math.ceil((Math.max(PER, ...evs.map(e => e.b - lo)) + (evs.some(e => e.b - lo > PER - 4) ? 8 : 0)) / 12) * 12));
+    const d0 = D(), lo = st.day * PER, dip = S.dip(d0, st.day), all = S.events(d0, st.day).filter(e => e.app !== "other").concat(dip ? [dip] : []);
+    // clearest first: a lot of energy, with little else running at the same time
+    const clear1 = (e) => { let t = 0; for (let i = e.a; i < e.b; i++) t += d0.gross[i]; return e.e * (e.dip ? 1 : Math.min(1, e.e / t) ** 2) * (e.app === "ev" ? 3 : 1); };
+    const evs = all.sort((a, b) => clear1(b) - clear1(a)).slice(0, innerWidth < 1500 ? 3 : 4), best = evs[0]; evs.sort((a, b) => a.a - b.a);
+    const cur = evs.find(e => e.id === st.ev) || best, n = cur && cur.app === "ev" && cur.b - lo > PER ? PER + 36 : PER;
+    const nameOf = (e) => SIG[e.app][0] + (evs.some(o => o !== e && o.app === e.app) ? " " + S.hhmm(e.a) : "");
     const pick = (id) => { st.ev = id; render(); q$(`[data-v="${id}"]`).focus({ preventScroll: true }); };
-    const L = dayLayout(viz, evs.length ? `<span class="cap">Signatures found</span><div class="chs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e === cur}">${S.hhmm(e.a)}${evs.some(o => o !== e && o.a === e.a) ? " to " + S.hhmm(e.b) : ""}</button>`).join("")}</div>` : "", cur ? '<i class="bdg"><u>4</u></i><span>Same signature, previous 30 days</span>' : "Previous 30 days");
+    const L = dayLayout(viz, evs.length ? `<div class="chs">${evs.map(e => `<button type="button" data-v="${e.id}" aria-pressed="${e === cur}">${nameOf(e)}</button>`).join("")}</div><button type="button" class="mb tg" id="mx-apps" aria-pressed="${st.apps}">Show appliances</button>` : "", cur ? '<i class="bdg"><u>4</u></i><span>Same signature, previous 30 days</span>' : "Previous 30 days");
+    if (evs.length) $("#mx-apps", viz).addEventListener("click", () => { st.apps = !st.apps; render(); q$("#mx-apps").focus({ preventScroll: true }); });
     L.x.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => pick(b.dataset.v)));
     const wx = !!cur && (cur.app === "cool" || cur.app === "heat"), tp = wx ? V.slice(d0.temp, st.day, n).map(x => x / KW) : null; // heating and cooling also show the weather
-    const v = V.slice(d0.net, st.day, n), F = ctx.frame = V.Frame(L.c, { ...domain(n), y1: V.niceMax(Math.max(...v, 1.5) * 1.2), n, k: k(), t: Math.round(30 * k()), m: { r: wx ? 52 * k() : 14 }, unit: "kW", label: "Daily load curve with one pattern highlighted" });
-    const line = curve(F, v); missingBand(F);
+    const v = V.slice(d0.net, st.day, n), F = ctx.frame = V.Frame(L.c, { ...domain(n), y1: V.niceMax(Math.max(...(st.apps ? V.slice(d0.gross, st.day, n) : v), 1.5) * 1.12), n, k: k(), t: Math.round(30 * k()), unit: "kW", label: "Daily load curve with one pattern highlighted" });
+    const line = curve(F, v, "agg far"); missingBand(F);
+    if (st.apps) { // the split from the next stage, under the same meter line
+      let base = v.map(() => 0); const o = {}, ids = MLData.APPS.filter(a => S.present(d0).includes(a.id)); F.body.innerHTML = "";
+      ids.forEach(a => { const hi = V.slice(d0.wh[a.id], st.day, n).map((x, q) => x + base[q]); o[a.id] = [base, hi]; G("path", { d: V.bandPath(base, hi, F.x, F.y), fill: a.color, opacity: !cur || a.id === cur.app ? 0.9 : 0.4 }, F.body); base = hi; });
+      if (d0.solar) G("path", { d: V.bandPath(V.slice(d0.solar, st.day, n).map(x => -x), v.map(() => 0), F.x, F.y), fill: MLData.SOLAR.color, opacity: !cur || cur.dip ? 0.9 : 0.4 }, F.body);
+      F.body.append(line); bandLabels(G("g", { class: "lb" }, F.over), ids, o, F);
+    }
     if (n > PER) { G("line", { x1: F.x(PER), x2: F.x(PER), y1: F.M.t, y2: F.M.t + F.h, class: "mid" }, F.grid); T(F.over, F.x(PER) + 6, F.M.t + 12, S.dLong(st.day + 1).split(" ")[0], "halo dimt"); }
     const at = (q) => evs.filter(e => q >= e.a - lo && q < e.b - lo).sort((a, b) => a.len - b.len)[0];
     F.hover(q => ({ v: v[q], html: `<b class="mono">${S.hhmm(q)}</b><div>${kwT(v[q])}</div>${wx ? `<div>${Math.round(tp[q])}°F outdoors</div>` : ""}${at(q) && at(q) !== cur ? "<div>Click to see this signature</div>" : ""}` }));
@@ -264,18 +277,19 @@ const MLExplorer = (() => {
 
     // the selected pattern, then a numbered mark for each clue
     const a = cur.a - lo, b = Math.min(cur.b - lo, n), seg = v.slice(a, b), base = seg.map((x, i) => cur.dip ? 0 : Math.min(x, cur.bg(cur.a + i))), xa = F.x(a), xb = F.x(b);
-    F.body.insertBefore(G("path", { d: V.bandPath(cur.dip ? seg.map(x => Math.min(0, x)) : base, cur.dip ? base : seg, i => F.x(a + i), F.y), class: cur.dip ? "pt-d" : "pt-f" }), line);
+    if (!st.apps) F.body.insertBefore(G("path", { d: V.bandPath(cur.dip ? seg.map(x => Math.min(0, x)) : base, cur.dip ? base : seg, i => F.x(a + i), F.y), class: cur.dip ? "pt-d" : "pt-f" }), line);
+    G("path", { d: V.stepPath(seg, i => F.x(a + i), F.y), class: "agg" }, F.body);
     const bg = cur.dip ? 0 : (cur.bgA + cur.bgB) / 2, lvl = bg + cur.inc, r = 8.5 * k(), A = {}, R = F.M.l + F.w;
     const grp = (id) => A[id] = G("g", { class: "an" }, F.over), badge = (g, x, y, t) => { G("circle", { cx: x, cy: y, r, class: "bd" }, g); T(g, x, y + 3.9 * k(), t, "bd-t", "middle"); };
     const left = xa - r - 9 > F.M.l, x1 = left ? xa - 6 : xb + 6, d1 = left ? -1 : 1, right = xb + 2 * r + 12 < R;
     const C = cur.dip ? null : S.shape(d0, cur);
     let g = grp(1); G("path", { d: `M${x1 - 4},${F.y(bg)}h8M${x1},${F.y(bg)}V${F.y(lvl)}M${x1 - 4},${F.y(lvl)}h8`, class: "dim-l" }, g); badge(g, x1 + d1 * (r + 5), F.y(bg + cur.inc * 0.45), 1);
     g = grp(2); if (cur.dip) { const q = v.indexOf(Math.min(...seg)); badge(g, F.x(q + 0.5), Math.min(F.y(v[q]) + r + 5, F.M.t + F.h - r), 2); }
-    else { const e2 = Math.max(0.06, cur.sd); if (cur.len > 3 && C.cycles < 2) G("rect", { x: xa, y: F.y(lvl + e2), width: xb - xa, height: Math.max(2, F.y(lvl - e2) - F.y(lvl + e2)), class: "var" }, g); badge(g, right ? xb + r + 5 : xa + (xb - xa) * 0.7, F.y(cur.taper || C.cycles > 1 ? bg + cur.inc * 0.6 : lvl), 2); }
+    else { badge(g, right ? xb + r + 5 : xa + (xb - xa) * 0.7, F.y(cur.taper || C.cycles > 1 ? bg + cur.inc * 0.6 : lvl), 2); }
     g = grp(3); const yT = Math.max(F.M.t - r, F.y(Math.max(0, ...seg)) - r - 6); G("path", { d: `M${xa},${yT - 4}v8M${xa},${yT}H${xb}M${xb},${yT - 4}v8`, class: "dim-l" }, g); badge(g, (xa + xb) / 2, yT, 3);
     if (rec) A[4] = rec;
     if (wx) { // clue 5: outdoor temperature, marked on the line where it is most extreme during the pattern
-      const ty = tempLine(F, tp), w = tp.slice(a, b), q = a + w.indexOf(cur.app === "cool" ? Math.max(...w) : Math.min(...w));
+      const ty = tempLine(F, tp, false), w = tp.slice(a, b), q = a + w.indexOf(cur.app === "cool" ? Math.max(...w) : Math.min(...w));
       g = grp(5); F.over.querySelectorAll(".tmp").forEach(z => g.append(z)); const y0 = ty(tp[q]), y = y0 - r - 6 < F.M.t ? y0 + r + 6 : y0 - r - 6;
       badge(g, clamp(F.x(q + 0.5), F.M.l + r, R - r), y, 5);
     }
@@ -284,47 +298,37 @@ const MLExplorer = (() => {
     // what the model looks at: one line each
     const often = sm.days ? sm.on ? `${sm.on === sm.days ? "Every day" : `${sm.on} of ${sm.days} days`}, ${near >= 0.6 ? "same time" : "varied times"}` : `New, not in the last ${sm.days} days` : "First day of data";
     const short = cur.app === "cool" && S.hvacAttr(d0).cyc.short, long = `${S.dur(cur.len)}, from ${S.hhmm(cur.a)}`;
+    const nonstop = cur.app === "cool" && cur.len >= 24 && C.cycles < 2;
     const clues = cur.dip ? [["Power", `Down to ${kwT(cur.inc)}`], ["Shape", "Dips below zero"], ["Length", long], ["Repeats", often]]
       : [["Power", `${C.rise > 2 ? "Climbs" : "Jumps"} ${f1(cur.inc)} kW in ${S.dur(C.rise)}`],
-        ["Shape", C.cycles > 1 ? `${short && C.cycles / (cur.len / 4) >= 0.8 ? "Cycles too often" : "Cycles"}, ${C.cycles} times` : cur.len <= 3 ? "One short burst" : cur.taper ? "Flat, then eases off" : cur.sd / cur.inc < 0.1 ? "Holds steady" : "Level varies"],
+        ["Shape", nonstop ? "Runs without a break" : C.cycles > 1 ? `${short && C.cycles / (cur.len / 4) >= 0.8 ? "Cycles too often" : "Cycles"}, ${C.cycles} times` : cur.len <= 3 ? "One short burst" : cur.taper ? "Flat, then eases off" : cur.sd / cur.inc < 0.1 ? "Holds steady" : "Level varies"],
         ["Length", long], ["Repeats", often]];
     if (wx) { const w = tp.slice(a, b), lo = Math.round(Math.min(...w)), hi = Math.round(Math.max(...w)); clues.push(["Weather", `${cur.app === "cool" ? hi >= 80 ? "Hot" : "Warm" : hi <= 45 ? "Cold" : "Cool"}, ${lo === hi ? `${lo}°F` : `${lo} to ${hi}°F`}`]); }
     const P = MLData.app(cur.app);
     sb.innerHTML = `<div class="grp">What the model looks at</div><div class="clu">${clues.map(([t, d], i) => `<button type="button" data-k="${i + 1}" aria-pressed="false"><i class="bdg"><u>${i + 1}</u></i><b>${t}</b><em>${d}</em></button>`).join("")}</div>
-      <div class="end" style="--c:${P.color}">${MLIcons(cur.app)}<div><span>Likely end use</span><b>${P.name}</b><em>${SIG[cur.app][2]}</em></div></div>
-      <div class="grp">Signatures it compares</div><div class="sigs" style="--c:${P.color}">${Object.entries(SIG).map(([id, [n, d]]) => `<button type="button" data-g="${id}" aria-label="${MLData.app(id).name}: ${SIG[id][2]}"${id === cur.app ? ' class="hit-s"' : ""}><svg viewBox="-1 0 50 20" aria-hidden="true"><path class="f" d="${d}${id === "solar" ? "V20H0Z" : "Z"}"/><path d="${d}"/></svg>${n}</button>`).join("")}</div><p class="sig-d"></p>
-      ${sm.list.length ? '<div class="mini big"></div>' : ""}`;
-    const say = (id) => { $(".sig-d", sb).innerHTML = id === cur.app ? "Point to a signature to see how it behaves." : `<b>${MLData.app(id).name}:</b> ${SIG[id][2].charAt(0).toLowerCase() + SIG[id][2].slice(1)}`; }; say(cur.app);
+      <div class="end" style="--c:${P.color}">${MLIcons(cur.app)}<div><span>Likely end use</span><b>${P.name}</b><em>${nonstop ? "Runs for hours when it is hot" : SIG[cur.app][2]}</em></div></div>
+      <div class="grp">Signatures it compares</div><div class="sigs" style="--c:${P.color}">${Object.entries(SIG).map(([id, [n, d]]) => `<button type="button" data-g="${id}" aria-label="${MLData.app(id).name}: ${SIG[id][2]}"${id === cur.app ? ' class="hit-s"' : ""}><svg viewBox="-1 0 50 20" aria-hidden="true"><path class="f" d="${d}${id === "solar" ? "V20H0Z" : "Z"}"/><path d="${d}"/></svg>${n}</button>`).join("")}</div><p class="sig-d"></p>`;
+    const say = (id) => { $(".sig-d", sb).innerHTML = id === cur.app ? "" : `<b>${MLData.app(id).name}:</b> ${SIG[id][2].charAt(0).toLowerCase() + SIG[id][2].slice(1)}`; }; say(cur.app);
     sb.querySelectorAll("[data-g]").forEach(z => { ["mouseenter", "focus", "click"].forEach(e => z.addEventListener(e, () => say(z.dataset.g))); ["mouseleave", "blur"].forEach(e => z.addEventListener(e, () => say(cur.app))); });
-    // the overlay of similar ones is extra: shown only where the panel has room for it
-    if (sm.list.length) { const m = $(".mini", sb), sd = q$("#mx-side"); lineup(m, d0, cur, sm.list); if (sd.scrollHeight > sd.clientHeight) m.remove(); }
-    let on = null; const focus = (id) => { for (const z in A) A[z].classList.toggle("mute", id != null && +z !== +id); };
+    let on = null; const focus = (id) => { for (const z in A) { A[z].classList.toggle("mute", id != null && +z !== +id); A[z].classList.toggle("foc", +z === +id); } };
     sb.querySelectorAll("[data-k]").forEach(z => { const id = z.dataset.k;
       z.addEventListener("click", () => { on = on === id ? null : id; focus(on); sb.querySelectorAll("[data-k]").forEach(y => y.setAttribute("aria-pressed", y.dataset.k === on)); });
       z.addEventListener("mouseenter", () => focus(id)); z.addEventListener("mouseleave", () => focus(on)); });
     requestAnimationFrame(() => Object.values(A).forEach(z => z.classList.add("on")));
   }
-  /* this pattern drawn over its look-alikes, lined up at the start (or by time of day for the solar dip) */
-  function lineup(h, d0, cur, list) {
-    const pad = 4, near = list.slice(-20), len = cur.dip ? PER : Math.min(PER, Math.max(cur.len, S.quant(near.map(([a, b]) => b - a), 0.9)) + pad * 2);
-    const cut = (a) => { const i0 = cur.dip ? Math.floor(a / PER) * PER : a - pad, z = cur.dip ? 0 : S.median([1, 2, 3, 4].map(q => d0.net[Math.max(0, a - q)])); return Array.from({ length: Math.min(len, MLData.N - i0) }, (_, i) => (d0.net[Math.max(0, i0 + i)] - z) * KW); };
-    const me = cut(cur.a), all = near.map(([a]) => cut(a)), hi = Math.max(1, ...me, S.quant(all.flat(), 0.995)), low = Math.min(0, ...me, S.quant(all.flat(), 0.005));
-    h.innerHTML = `<div class="mk"><span><i class="ln" style="background:#0a0f16"></i>This one</span><span><i class="ln" style="background:#f0a020"></i>Similar ones${list.length > 20 ? ", latest 20" : ""}</span></div><div class="mc"></div>`;
-    const F = V.Frame($(".mc", h), { y0: Math.floor(low), y1: V.niceMax(hi), tick: hi - low > 9 ? 5 : hi - low > 4 ? 2 : 1, n: len, hours: false, k: k(), t: Math.round(10 * k()), m: { l: 36 * k(), r: 6 }, label: "This pattern over similar ones" });
-    const id = "lc" + Math.random().toString(36).slice(2, 7), c = G("clipPath", { id }, F.s); G("rect", { x: F.M.l, y: F.M.t, width: F.w, height: F.h }, c); F.body.setAttribute("clip-path", `url(#${id})`);
-    all.forEach(z => G("path", { d: V.stepPath(z, F.x, F.y), class: "lu" }, F.body)); G("path", { d: V.stepPath(me, F.x, F.y), class: "lu-me" }, F.body);
-    const y = F.M.t + F.h + 16 * k(); if (cur.dip) [0, 12, 24].forEach(t => T(F.grid, F.x(t * 4), y, V.clock(t), "", t === 0 ? "start" : t === 24 ? "end" : "middle")); else { T(F.grid, F.x(pad), y, "Start", "", "middle"); const e = Math.max(1, Math.floor((len - pad) / 4)); if (e * 4 + pad <= len) T(F.grid, F.x(e * 4 + pad), y, `+${e}h`, "", F.x(e * 4 + pad) > F.M.l + F.w - 14 ? "end" : "middle"); }
+  /* write each appliance's name inside the widest part of its band, where it fits */
+  function bandLabels(h, ids, o, F) {
+    ids.forEach(a => { const w = Math.ceil((a.name.length * 6.6 * k() + 12) / F.w * F.n / 2); let best = 0, bq = 0, by = 0; for (let q = w; q < F.n - w; q++) { let top = -1e9, bot = 1e9; for (let z = q - w; z <= q + w; z++) { const y0 = F.y(o[a.id][1][z]), y1 = F.y(o[a.id][0][z]); top = Math.max(top, y0); bot = Math.min(bot, y1); } if (bot - top > best) { best = bot - top; bq = q; by = (top + bot) / 2; } } if (best > 15 * k()) T(h, F.x(bq + 0.5), by + 4, a.name, "in", "middle"); });
   }
 
   /* ---------- Stage 4: disaggregation ---------- */
   function stageDisagg(viz, sb) {
     const d0 = D(), day = st.day, ids = MLData.APPS.filter(a => S.present(d0).includes(a.id)), v = Object.fromEntries(ids.map(a => [a.id, V.slice(d0.wh[a.id], day)])), gross = V.slice(d0.gross, day), net = V.slice(d0.net, day), sol = d0.solar ? V.slice(d0.solar, day) : null, zero = net.map(() => 0);
-    const L = dayLayout(viz, `<span class="ky"><i class="k-l"></i>Meter total</span>${sol ? `<span class="ky"><i class="k-g"></i>Total used in the home</span>` : ""}`, "When each one ran. Darker means more power.");
+    const L = dayLayout(viz, `<span class="ky"><i class="k-l"></i>Meter total</span>`);
     const F = ctx.frame = V.Frame(L.c, { ...domain(), k: k(), t: Math.round(24 * k()), unit: "kW", label: "Appliance-level disaggregation" });
     const under = curve(F, net).parentNode, unders = [...under.children], paths = {}, lbl = G("g", { class: "lb" }, F.over);
     ids.forEach(a => paths[a.id] = G("path", { fill: a.color, class: "ly", stroke: V.lineOf(a.color), "stroke-width": 0.75 }, F.body));
     if (sol) paths.solar = G("path", { fill: MLData.SOLAR.color, class: "ly", stroke: V.lineOf(MLData.SOLAR.color), "stroke-width": 0.75, d: V.bandPath(sol.map(x => -x), zero, F.x, F.y) }, F.body);
-    if (sol) G("path", { d: V.stepPath(gross, F.x, F.y), class: "gross" }, F.body);
     F.body.append(unders[unders.length - 1]); // the meter signal stays on top throughout
     missingBand(F);
     const target = () => { let base = zero; const o = {}; ids.forEach(a => { const h = st.hidden.has(a.id), hi = h ? base : base.map((x, q) => x + v[a.id][q]); o[a.id] = st.iso === a.id ? [zero, v[a.id]] : [base, hi]; base = hi; }); return o; };
@@ -333,33 +337,27 @@ const MLExplorer = (() => {
     const tone = () => { for (const id in paths) paths[id].style.opacity = st.hidden.has(id) ? 0 : st.iso ? (st.iso === id ? 1 : 0.07) : hov && hov !== id ? 0.35 : 0.88; };
     const labels = () => {
       lbl.innerHTML = ""; if (st.iso) return; const o = cur;
-      ids.forEach(a => { if (st.hidden.has(a.id)) return; const wpx = a.name.length * 6.6 * k() + 12, w = Math.ceil(wpx / F.w * PER / 2); let best = 0, bq = 0, by = 0; for (let q = w; q < PER - w; q++) { let top = -1e9, bot = 1e9; for (let z = q - w; z <= q + w; z++) { const y0 = F.y(o[a.id][1][z]), y1 = F.y(o[a.id][0][z]); top = Math.max(top, y0); bot = Math.min(bot, y1); } if (bot - top > best) { best = bot - top; bq = q; by = (top + bot) / 2; } } if (best > 15 * k()) T(lbl, F.x(bq + 0.5), by + 4, a.name, "in", "middle"); });
+      bandLabels(lbl, ids.filter(a => !st.hidden.has(a.id)), o, F);
       if (sol) { const q = sol.indexOf(Math.max(...sol)); if (sol[q] > 1.5) T(lbl, F.x(q), Math.min(F.y(-sol[q]) + 16, F.M.t + F.h - 4), "Solar generation", "halo dimt", "middle"); }
     };
-    const move = () => { if (stop) stop(); const a = cur, b = target(); lbl.style.opacity = 0; tone(); stop = V.animate(300, (t) => { const e = V.ease(t), o = {}; ids.forEach(({ id }) => o[id] = [0, 1].map(j => a[id][j].map((x, q) => x + (b[id][j][q] - x) * e))); put(o); if (t === 1) cur = b; }, () => { cur = b; put(b); labels(); lbl.style.opacity = 1; }); panel(); strip(); };
+    const move = () => { if (stop) stop(); const a = cur, b = target(); lbl.style.opacity = 0; tone(); stop = V.animate(300, (t) => { const e = V.ease(t), o = {}; ids.forEach(({ id }) => o[id] = [0, 1].map(j => a[id][j].map((x, q) => x + (b[id][j][q] - x) * e))); put(o); if (t === 1) cur = b; }, () => { cur = b; put(b); labels(); lbl.style.opacity = 1; }); panel(); };
     const iso = (id) => { st.iso = st.iso === id ? null : id; move(); }, tog = (id) => { st.hidden.has(id) ? st.hidden.delete(id) : st.hidden.add(id); if (st.iso === id) st.iso = null; move(); };
     const pick = (q, e) => { const y = F.y1 - (e.clientY - r.getBoundingClientRect().top) / F.h * (F.y1 - F.y0); if (st.iso) return null; if (y < 0) return sol && -y < sol[q] ? "solar" : null; const a = ids.find(z => !st.hidden.has(z.id) && y >= cur[z.id][0][q] && y < cur[z.id][1][q]); return a ? a.id : null; };
     const r = F.hover((q, e) => { const h = pick(q, e); if (h !== hov) { hov = h; tone(); } const i = day * PER + q; if (d0.missing[i]) return { html: `<b class="mono">${S.hhmm(q)}</b><div>No data received</div>` }; return { v: net[q], html: `<b class="mono">${S.hhmm(q)}</b><table class="tt">${[...ids].reverse().filter(a => v[a.id][q] > 0.004).map(a => `<tr${a.id === hov || a.id === st.iso ? ' class="on"' : ""}><td><i style="background:${a.color}"></i>${a.name}</td><td>${v[a.id][q].toFixed(2)}</td></tr>`).join("")}${sol ? `<tr class="sum"><td>Total used</td><td>${gross[q].toFixed(2)}</td></tr><tr><td><i style="background:${MLData.SOLAR.color}"></i>Solar generation</td><td>−${sol[q].toFixed(2)}</td></tr>` : ""}<tr class="sum"><td>Meter total, kW</td><td>${net[q].toFixed(2).replace("-", "−")}</td></tr></table>` }; });
     r.addEventListener("mouseleave", () => { hov = null; tone(); }); r.addEventListener("click", e => { const q = clamp(Math.floor((e.clientX - r.getBoundingClientRect().left) / F.w * PER), 0, PER - 1), h = pick(q, e); if (st.iso) iso(st.iso); else if (h && h !== "solar") iso(h); });
-    // operation strip: one row per appliance on the same time axis
-    const rows = [...ids].reverse().concat(sol ? [MLData.SOLAR] : []);
-    const cvs = []; const strip = () => { cvs.forEach(([id, c, t]) => { const off = st.hidden.has(id) || (st.iso && st.iso !== id); c.style.opacity = off ? 0.2 : 1; t.style.opacity = off ? 0.4 : 1; }); };
-    { const b = L.s.getBoundingClientRect(), H = Math.floor(b.height) - 4, rh = H / rows.length, os = svgEl("svg", { width: Math.floor(b.width), height: H + 4, class: "ov" });
-      rows.forEach((a, j) => { const c = el("canvas", { class: "hm-cv", "aria-hidden": "true" }); c.style.left = F.M.l + "px"; c.style.top = 2 + j * rh + "px"; L.s.append(c); V.paint(c, F.w, Math.max(4, Math.floor(rh - 3)), V.shader(d0, a.id), day * PER, 1); const g = G("g", {}, os); cvs.push([a.id, c, g]); G("rect", { x: F.M.l - 12, y: 2 + j * rh, width: 4, height: Math.max(4, Math.floor(rh - 3)), fill: a.color }, g); const h = G("rect", { x: 0, y: 2 + j * rh, width: F.W, height: rh, class: "hit" }, g); hoverable(h, `<b>${a.name}</b><div>${f1(S.kwh(S.at(d0, a.id), day))} kWh</div>`); if (a.id !== "solar") h.addEventListener("click", () => iso(a.id)); });
-      L.s.append(os); }
-    const gE = S.kwh(d0.gross, day), nE = S.kwh(d0.net, day);
+    const In = S.inside(d0, day), gE = S.kwh(d0.gross, day), nE = S.kwh(d0.net, day);
     function panel() {
       const I = st.iso, iv = I && v[I], on = I && iv.filter(x => x > Math.max(0.05, Math.max(...iv) * 0.15)).length;
-      sb.innerHTML = `<div class="grp cols"><span>Appliance</span><span>kWh</span><span>Share</span></div><div class="lys">${[...ids].reverse().map(a => { const e = S.kwh(d0.wh[a.id], day), off = st.hidden.has(a.id), idle = e < 0.05; return `<div class="ly-r${off || idle ? " off" : ""}${I === a.id ? " on" : ""}"><button type="button" class="sw" data-t="${a.id}" aria-pressed="${!off}" aria-label="Show ${a.name}" style="--c:${a.color}"></button><button type="button" class="nm" data-i="${a.id}" aria-pressed="${I === a.id}"${idle ? " disabled" : ""}>${a.name}</button><b>${idle ? "0" : f1(e)}</b><b>${idle ? "Off" : Math.round(e / gE * 100) + "%"}</b></div>`; }).join("")}</div>
+      sb.innerHTML = `<div class="grp cols"><span>Appliance</span><span>kWh</span><span>Share</span></div><div class="lys">${[...ids].reverse().filter(a => S.kwh(d0.wh[a.id], day) >= 0.05).map(a => { const e = S.kwh(d0.wh[a.id], day), off = st.hidden.has(a.id); return `<div class="ly-r${off ? " off" : ""}${I === a.id ? " on" : ""}"><button type="button" class="sw" data-t="${a.id}" aria-pressed="${!off}" aria-label="Show ${a.name}" style="--c:${a.color}"></button><button type="button" class="nm" data-i="${a.id}" aria-pressed="${I === a.id}">${a.name}</button><b>${f1(e)}</b><b>${Math.round(e / gE * 100)}%</b></div>`; }).join("")}</div>
         <div class="grp">${I ? MLData.app(I).name : "Total"}</div>${I ? row("Highest use", `${kwT(Math.max(...iv))} at ${S.hhmm(iv.indexOf(Math.max(...iv)))}`) + row("Time running", S.dur(on)) + `<p class="note">Click it again to see everything.</p>`
-          : sol ? row("Used in the home", f1(gE) + " kWh") + row(`<i class="sq" style="background:${MLData.SOLAR.color}"></i>Solar generation`, `−${f1(S.kwh(d0.solar, day))} kWh`) + row("Meter total", f1(nE).replace("-", "−") + " kWh") : row("Meter total", f1(nE) + " kWh")}`;
+          : sol ? row("Used in the home", f1(gE) + " kWh") + row(`<i class="sq" style="background:${MLData.SOLAR.color}"></i>Solar generation`, `−${f1(S.kwh(d0.solar, day))} kWh`) + row("Meter total", f1(nE).replace("-", "−") + " kWh") : row("Meter total", f1(nE) + " kWh")}${!I || I === "other" ? `<div class="grp">Inside Other, estimated for ${In.month}</div>${In.list.map(([n, x]) => row(n, x + "%")).join("")}` : ""}`;
       sb.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => tog(b.dataset.t))); sb.querySelectorAll("[data-i]").forEach(b => { b.addEventListener("click", () => { st.hidden.delete(b.dataset.i); iso(b.dataset.i); }); b.addEventListener("mouseenter", () => { hov = b.dataset.i; tone(); }); b.addEventListener("mouseleave", () => { hov = null; tone(); }); });
     }
-    put(cur); tone(); labels(); panel(); strip();
+    put(cur); tone(); labels(); panel();
     const fills = unders.slice(0, -1); fills.forEach(f => f.style.opacity = 0);
     // reveal: each load takes its color in place, inside the original signal
     ctx.enter = ctx.replay = () => {
-      if (stop) { const s0 = stop; stop = null; s0(); } st.iso = null; st.hidden = new Set(); cur = target(); put(cur); panel(); strip(); lbl.style.opacity = 0;
+      if (stop) { const s0 = stop; stop = null; s0(); } st.iso = null; st.hidden = new Set(); cur = target(); put(cur); panel(); lbl.style.opacity = 0;
       const seq = [...ids.map(a => a.id), ...(sol ? ["solar"] : [])], nS = seq.length, z = 0.4; root.classList.add("no-tr");
       stop = V.animate(1400, (t) => { seq.forEach((id, i) => { const s = (1 - z) * i / Math.max(1, nS - 1); paths[id].style.opacity = 0.88 * V.ease(clamp((t - s) / z, 0, 1)); }); fills.forEach(f => f.style.opacity = 1 - V.ease(clamp((t - 0.3) / 0.7, 0, 1))); }, () => { root.classList.remove("no-tr"); tone(); labels(); lbl.style.opacity = 1; });
     };
@@ -379,34 +377,37 @@ const MLExplorer = (() => {
     const mk = (h, id) => { const z = V.AnnualHeatmap(h, { shade: V.shader(d0, id), sel: st.day, k: k(), label: `Annual heatmap, ${id === "net" ? "meter total" : A.name}`, onHover: (i, e) => { hs.forEach(o => o !== z && o.hover(i)); heatTip(d0, i, e, tipX); }, onSelect: (d) => { st.day = d; st.ev = null; hs.forEach(o => o.select(d)); q$("#mx-date").textContent = dateY(d); } }); hs.push(z); return z; };
     if (both) mk(hosts[0], "net"); const H = mk(hosts[both ? 1 : 0], a); ctx.heat = hs[0];
 
-    const e = S.kwh(ap, 0, DAYS), tot = S.kwh(d0.gross, 0, DAYS), used = att("energy", "Used in the year", n0(e) + " kWh"), share = att("share", "Share of the home's use", Math.round(e / tot * 100) + "%"), perDay = (x, y) => S.kwh(ap, x, y) / (y - x), jja = perDay(151, 243), win = (S.kwh(ap, 0, 59) + S.kwh(ap, 334, DAYS)) / 90;
+    const e = S.kwh(ap, 0, DAYS), tot = S.kwh(d0.gross, 0, DAYS), used = att("energy", "Used in the year", `${n0(e)} kWh, ${Math.round(e / tot * 100)}%`), perDay = (x, y) => S.kwh(ap, x, y) / (y - x), jja = perDay(151, 243), win = (S.kwh(ap, 0, 59) + S.kwh(ap, 334, DAYS)) / 90;
     let p = "", html = "", mini = (h) => prof(h, [["Use by hour of day", S.profile24(d0, a), A.color]]);
     if (a === "ev") {
       const E = S.evAttr(d0), c = E.changed;
       if (E.first > 1) H.mark(E.first, `First charge at home, ${dm(E.first)}`); if (c) H.mark(c.d, `Charging time changes, ${dm(c.d)}`);
       p = `Each line is a charging session.${E.first > 1 ? ` The first one is on ${dm(E.first)}.` : ""}${c ? ` From ${dm(c.d)}, it usually runs ${E.win} instead of ${E.winBefore}.` : ""}`;
       html = grp("Equipment", att("type", "Charger type", E.type === "L2" ? "Level 2" : "Level 1") + att("power", "Charger amplitude", f1(E.kw) + " kW") + (E.first > 1 ? att("count", "First charge at home", dm(E.first)) : ""))
-        + grp("Use", used + share + att("cycle", "Charging sessions per week", E.perWeek) + att("length", "Charging time per week", S.dur(E.hrsWeek)) + att("length", "Average session", S.dur(E.dur)) + att("time", "Usual time", E.win));
+        + grp("Use", used + att("cycle", "Charging sessions per week", E.perWeek) + att("length", "Charging time per week", S.dur(E.hrsWeek)) + att("length", "Average session", S.dur(E.dur)) + att("time", "Usual time", E.win));
       if (c) mini = (h) => prof(h, [["Before " + dm(c.d), S.profile24(d0, "ev", E.first, c.d), V.GRAY], ["After", S.profile24(d0, "ev", c.d), A.color]]);
     } else if (a === "cool" || a === "heat") {
       const Z = S.hvacAttr(d0), M = Z[a], warm = a === "cool", hp = !!d0.premise.hp, X = S.effAttr(d0, a), bad = X.eff !== "High";
-      p = X.range && warm ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home."
+      p = X.range && warm ? "This air conditioner turns on and off too often. Each start uses full power before much cooling happens, so it takes more energy to cool the home. Orange marks beside the chart are days it happened."
+        : X.temp != null ? `On hot days this air conditioner runs for hours without a break and still cannot reach the set temperature. Orange marks beside the chart are days it happened.`
         : hp ? warm ? "The heat pump cools the home when it is warm outside." : "The heat pump heats the home when it is cold outside. Backup heat helps on the coldest days." : warm ? "Cooling runs when it is warm outside." : "Heating runs when it is cold outside.";
+      H.flag(X.days);
       html = grp("Efficiency", att(bad ? "alert" : "check", `${A.name} efficiency`, X.eff, bad ? "warn" : "") + att("cycle", "Short cycling", X.range ? `${X.range}, ${X.sc} of 12 months` : "None", X.range ? "warn" : "")
-          + (X.range ? att("lost", "Energy lost at start-up", `${n0(Z.cyc.lost)} kWh`, "warn") : "") + att("sat", "Saturation", X.temp == null ? "None" : `At ${X.temp}°F`) + att("trend", "Degradation", "Needs 3 years of data", "na"))
+          + (X.range ? att("summer", "Days it happened", X.days.length, "warn") + att("length", "Average run", `${Math.round(Z.cyc.run)} min, ${Math.round(Z.cyc.perDay)} a day`, "warn") + att("lost", "Energy lost at start-up", `${n0(Z.cyc.lost)} kWh`, "warn") : "")
+          + att("sat", "Saturation", X.temp == null ? "None" : `Above ${X.temp}°F, ${X.sat} of 12 months`, X.temp == null ? "" : "warn") + (X.temp == null ? "" : att("summer", "Days it happened", X.days.length, "warn")) + att("trend", "Degradation", "Needs 3 years of data", "na"))
         + grp("Equipment", (hp ? att("pump", "Heat pump", "Detected", "key") : "") + (warm ? "" : att("fuel", "Heating fuel type", "Electric")) + att("thermo", "Smart thermostat", d0.premise.smart ? "Detected" : "Not detected"))
-        + grp("Use", used + share + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : ""));
+        + grp("Use", used + (M ? att("power", "Power when running", f1(M.kw) + " kW") + (hp && !warm ? att("heat", "Backup heat", `${n0(Z.aux)} kWh`) : "") + att("weather", `Each 1°F ${warm ? "warmer" : "colder"} adds`, `${f1(Math.abs(M.fit.b))} kWh a day`) : ""));
       mini = (h) => scatter(h, Z.pts, a);
     } else if (a === "wh") {
       const W = S.whAttr(d0);
       p = "The tank reheats in short bursts, mostly in the morning and evening.";
       html = grp("Equipment", att("wh", "Water heater type", "Thermostat") + att("power", "Water heater rating", f1(W.kw) + " kW"))
-        + grp("Use", used + share + att("cycle", "Runs per day", f1(W.runs)) + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm)));
+        + grp("Use", used + att("cycle", "Runs per day", f1(W.runs)) + att("time", "Usual morning start", S.hhmm(W.am)) + att("time", "Usual evening start", S.hhmm(W.pm)));
     } else if (a === "pool") {
       const O = S.poolAttr(d0), closed = S.kwh(ap, 0, 59) < 1;
       p = closed ? "The pump runs on a daily schedule while the pool is open and is off in winter." : "The pump runs on a daily schedule, with longer hours in summer.";
       html = grp("Equipment", att("pool", "Pool pump type", "Single speed") + att("power", "Pool pump amplitude", f1(O.kw) + " kW"))
-        + grp("Use", used + share + att("cycle", "Runs per day", f1(O.runs)) + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer)));
+        + grp("Use", used + att("cycle", "Runs per day", f1(O.runs)) + att("time", "Usual start", S.hhmm(O.start)) + att("length", "Hours per day in summer", f1(O.summer)));
     } else if (a === "solar") {
       const O = S.solarAttr(d0);
       p = "The panels generate during daylight. What the home does not use goes back to the grid.";
@@ -415,16 +416,16 @@ const MLExplorer = (() => {
       mini = (h) => prof(h, [["June", S.profile24(d0, "solar", 151, 181), A.color], ["December", S.profile24(d0, "solar", 334, 365), V.GRAY]]);
     } else if (a === "ao") {
       p = "This is power the home uses all the time, such as routers, clocks and devices on standby.";
-      html = used + share + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W"); mini = null;
+      html = used + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W"); mini = null;
     } else if (a === "ref") {
       p = "The refrigerator cycles on and off all day, every day.";
-      html = used + share + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W") + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
+      html = used + att("power", "Average power", Math.round(e / DAYS / 24 * 1000) + " W") + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
     } else if (a === "light") {
       p = "Lights are on in the morning and evening, and for longer in winter.";
-      html = used + share + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
+      html = used + att("summer", "Per day in summer", jja.toFixed(2) + " kWh") + att("winter", "Per day in winter", win.toFixed(2) + " kWh");
     }
     q$(".side-h h2").textContent = `${A.name} attributes`; q$(".side-h p").textContent = p;
-    sb.innerHTML = `<div class="ats">${html}</div>${mini ? '<div class="mini"></div>' : ""}`; if (mini) mini($(".mini", sb));
+    sb.innerHTML = `<div class="ats">${html}</div>${mini ? '<div class="mini"></div>' : ""}`; if (mini) { mini($(".mini", sb)); const sd = q$("#mx-side"); if (sd.scrollHeight > sd.clientHeight && k() < 1.02) $(".mini", sb).remove(); } // the small chart gives way on short screens
   }
   const miniKey = (h, l) => h.insertAdjacentHTML("beforeend", `<div class="mk">${l.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div><div class="mc"></div>`);
   function prof(h, series) {

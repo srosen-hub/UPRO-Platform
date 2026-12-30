@@ -36,7 +36,7 @@ const MLData = (() => {
       ev: { from: doy(3, 20), shift: -1, kw: 7.4, drive: 11 }, dryer: 3, vac: [[doy(2, 15), 6], [doy(7, 26), 8]] },
     { id: "ev", code: "Premise 02", name: "New EV owner", desc: "EV charging begins in spring, then changes in early autumn", seed: 4107,
       lat: 39, wx: { mean: 56, amp: 21.5, diurnal: 17, front: 6.2 }, workday: [6.4, 8.1, 17.9, 22.9], wfh: 0.16, base: 0.17,
-      ac: { kw: 3.1, cap: 2.9, tau: 13, sp: 75 }, gas: true, smart: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
+      ac: { kw: 3.1, cap: 1.3, tau: 13, sp: 75, small: true }, gas: true, smart: true, wh: { kw: 4.5, showers: 2 }, ev: { from: doy(4, 11), shift: doy(9, 16), kw: 6.9, drive: 9.5 },
       dryer: 2.6, vac: [[doy(3, 8), 7], [doy(8, 2), 9]] },
     { id: "cooling", code: "Premise 03", name: "High summer cooling demand", desc: "Air conditioner that short cycles, and a scheduled pool pump", seed: 9219,
       lat: 32.5, wx: { mean: 69, amp: 20, diurnal: 21, front: 4.6 }, workday: [6.1, 7.7, 17.3, 22.4], wfh: 0.38, base: 0.26,
@@ -121,7 +121,8 @@ const MLData = (() => {
     /* A short-cycling unit has a tight on/off band and too much capacity, so it stops before it runs efficiently:
        during the first 6 minutes of every run it draws full power but delivers little cooling. */
     // on: minutes per day the unit runs, used for saturation (a unit that runs nonstop and cannot keep up)
-    const hv = { starts: new Uint16Array(DAYS), on: { cool: new Uint16Array(DAYS), heat: new Uint16Array(DAYS) }, runMin: 0, lost: 0, aux: 0 };
+    const hv = { starts: new Uint16Array(DAYS), longest: new Uint16Array(DAYS), // longest: minutes of the longest unbroken cooling run that day
+      on: { cool: new Uint16Array(DAYS), heat: new Uint16Array(DAYS) }, runMin: 0, lost: 0, aux: 0 };
     /* space conditioning: one-node thermal model with a deadband thermostat, 3-minute steps */
     {
       let Tin = p.gas || p.hp ? 68 : 74, cool = false, heat = false, spD = 0, ran = 0, blower = false, aux = false;
@@ -138,7 +139,7 @@ const MLData = (() => {
         if (m3 > 63) { const bd = p.ac.short ? p.ac.short.band : 0.35; if (Tin > spC + bd && !cool) { cool = true; ran = 0; hv.starts[d]++; } if (Tin < spC - bd) cool = false; } else cool = false;
         if (cool) {
           const eff = p.ac.short && ran < 2 ? 1 - p.ac.short.loss : 1, w = p.ac.kw * (1 + 0.0105 * (To - 88)) * (1 + gauss() * 0.012) / 5;
-          dT -= p.ac.cap * eff * (1 - 0.007 * (To - 85)); kw.cool[i] += w; ran++; hv.on.cool[d] += 3; hv.runMin += 3; hv.lost += w * (1 - eff) / 4;
+          dT -= p.ac.cap * eff * (1 - 0.007 * (To - 85)); kw.cool[i] += w; ran++; hv.longest[d] = Math.max(hv.longest[d], ran * 3); hv.on.cool[d] += 3; hv.runMin += 3; hv.lost += w * (1 - eff) / 4;
         }
         // heating
         const spH = (p.hp ? p.hp.sp : 69) + spD * 0.6 + (occ[d].away ? -9 : asleep ? -3 : here ? 0 : -3.5);
@@ -224,6 +225,8 @@ const MLData = (() => {
     }
 
     /* everything else: lighting, cooking, laundry, electronics, irregular background */
+    // sub: kWh per month inside "other" for the categories Bidgely estimates with rules rather than detects
+    const sub = { cook: new Float64Array(12), laundry: new Float64Array(12), ent: new Float64Array(12) }, mon = (d) => date(d).getUTCMonth();
     let tv = 0;
     for (let i = 0; i < N; i++) {
       const d = Math.floor(i / PER), h = (i % PER) / 4, a = awake(d, h), dark = sun[i] < 0.12;
@@ -232,22 +235,22 @@ const MLData = (() => {
       if (a) kw.light[i] += dark ? 0.2 + 0.16 * r() : 0.02;
       else if (occ[d].away && dark && h > 18 && h < 22.7) kw.light[i] += 0.045;
       if (a) o += 0.05 + tv * 0.17 + (h > 18 ? 0.09 : 0) + (occ[d].home && h > 9 && h < 17 && !occ[d].we ? 0.11 : 0);
-      kw.other[i] += o + Math.abs(gauss()) * 0.006;
+      kw.other[i] += o + Math.abs(gauss()) * 0.006; sub.ent[mon(d)] += o / 4;
       if (p.id !== "cooling" && temp[i] > 66 && r() < 0.24) kw.other[i] += 0.16; // dehumidifier
     }
     let hamper = 1;
     for (let d = 0; d < DAYS; d++) {
-      const o = occ[d], b = d * 1440, X = kw.other; if (o.away) continue;
-      if (r() < 0.86) add(X, b + o.wake * 60 + U(6, 26), U(4, 9), U(0.9, 1.4));
-      if (r() < 0.55) add(X, b + o.wake * 60 + U(12, 40), U(2, 5), U(1, 1.5));
+      const o = occ[d], b = d * 1440, X = kw.other, put = (id, t, m, load) => { add(X, t, m, load); sub[id][mon(d)] += load * m / 60; }; if (o.away) continue;
+      if (r() < 0.86) put("cook", b + o.wake * 60 + U(6, 26), U(4, 9), U(0.9, 1.4));
+      if (r() < 0.55) put("cook", b + o.wake * 60 + U(12, 40), U(2, 5), U(1, 1.5));
       if (r() < 0.45) add(X, b + o.wake * 60 + U(18, 50), U(4, 10), U(1.2, 1.7));
-      if (o.home && r() < 0.6) add(X, b + U(11.6, 13.4) * 60, U(5, 22), U(0.8, 1.7));
+      if (o.home && r() < 0.6) put("cook", b + U(11.6, 13.4) * 60, U(5, 22), U(0.8, 1.7));
       const din = (o.we ? U(17, 19.6) : (o.out ? Math.max(17.2, o.out[1]) : 17.5) + U(0.2, 1.3)) * 60, big = o.hol ? 1 : r();
-      if (big < 0.7) { add(X, b + din, U(10, 27), U(1.1, 2)); if (r() < 0.6) add(X, b + din + U(4, 16), U(5, 14), U(0.8, 1.4)); }
-      if (big < 0.3 || o.hol) { add(X, b + din - 14, U(10, 14), 2.5); for (let k = 0, t = din; k < (o.hol ? 14 : U(3, 8)); k++) { add(X, b + t, U(2.5, 4.5), 2.5); t += U(6.5, 9); } }
-      if (r() < 0.6) { const t = b + U(19.6, 22.4) * 60; add(X, t + 6, U(12, 18), 1.15); add(X, t + 48, U(10, 20), 1.1); add(X, t, 85, 0.09); }
+      if (big < 0.7) { put("cook", b + din, U(10, 27), U(1.1, 2)); if (r() < 0.6) put("cook", b + din + U(4, 16), U(5, 14), U(0.8, 1.4)); }
+      if (big < 0.3 || o.hol) { put("cook", b + din - 14, U(10, 14), 2.5); for (let k = 0, t = din; k < (o.hol ? 14 : U(3, 8)); k++) { put("cook", b + t, U(2.5, 4.5), 2.5); t += U(6.5, 9); } }
+      if (r() < 0.6) { const t = b + U(19.6, 22.4) * 60; put("laundry", t + 6, U(12, 18), 1.15); put("laundry", t + 48, U(10, 20), 1.1); put("laundry", t, 85, 0.09); }
       hamper += o.we ? 0.75 : 0.2;
-      if (hamper > U(0.5, 1.6)) { hamper = 0; let t = b + (o.home ? U(9, 16) : U(18.4, 20.3)) * 60; for (let k = 0; k < (o.we ? 1 + Math.floor(r() * 3) : 1); k++) { add(X, t, 38, 0.35); for (let q = 0, m = U(34, 56); q < m; q += 7) add(X, t + 44 + q, q < m * 0.6 ? 7 : U(2.5, 5.5), p.dryer); t += U(52, 74); } }
+      if (hamper > U(0.5, 1.6)) { hamper = 0; let t = b + (o.home ? U(9, 16) : U(18.4, 20.3)) * 60; for (let k = 0; k < (o.we ? 1 + Math.floor(r() * 3) : 1); k++) { put("laundry", t, 38, 0.35); for (let q = 0, m = U(34, 56); q < m; q += 7) put("laundry", t + 44 + q, q < m * 0.6 ? 7 : U(2.5, 5.5), p.dryer); t += U(52, 74); } }
       if (o.we && r() < 0.35) add(X, b + U(9.5, 16) * 60, U(9, 26), U(0.9, 1.3));
       if (r() < 0.1) add(X, b + U(9, 21) * 60, U(12, 90), U(0.3, 1.3));
     }
@@ -268,7 +271,7 @@ const MLData = (() => {
     APPS.forEach(({ id }) => { const a = wh[id] = new Int32Array(N), k = kw[id]; for (let i = 0; i < N; i++) { a[i] = Math.round(k[i] * 250); gross[i] += a[i]; } });
     for (let i = 0; i < N; i++) { solar[i] = Math.round(pv[i] * 250); net[i] = gross[i] - solar[i]; }
     for (let g = 0; g < 6; g++) { const st = Math.floor(U(6, 350) * PER), len = g === 0 ? Math.floor(U(100, 170)) : Math.floor(U(3, 22)); for (let i = st; i < st + len; i++) missing[i] = 1; }
-    return { ...p, premise: p, wh, gross, net, solar: p.solar ? solar : null, temp, missing, occ, cloud, hv };
+    return { ...p, premise: p, wh, gross, net, solar: p.solar ? solar : null, temp, missing, occ, cloud, hv, sub };
   }
 
   const cache = {};

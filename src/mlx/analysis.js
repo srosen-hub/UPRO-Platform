@@ -145,15 +145,19 @@ const MLStats = (() => {
      efficiency   High, Medium, Low, Very Low for 0, 1, 2, 3 of: short cycling, pre-saturation, saturation
                   (saturation implies pre-saturation; pre-saturation alone has no published threshold, so it is not modeled)
      short cycling   months of the last 12 with short cycling: 1-3 Low, 4-7 Medium, 8-10 High, more Very High
-     saturation   a temperature only when at least half of the 12 months are saturated
+     saturation   months with 3 or more days when the unit ran 6 hours or more without a break, and the outdoor temperature
+                  where that begins. AWB itself shows the temperature only when at least half of the 12 months are saturated.
      degradation   needs 3 years of history, so it cannot be reported from this one-year dataset */
   function effAttr(D, id) {
     return once(D.id + "eff" + id, () => {
-      const m = Array.from({ length: 12 }, () => ({ use: 0, starts: 0, full: 0, t: [] })), T = dailyT(D);
-      for (let d = 0; d < DAYS; d++) { const x = m[MLData.date(d).getUTCMonth()], on = D.hv.on[id][d]; if (on < 60) continue; x.use++; if (id === "cool" && on / Math.max(1, D.hv.starts[d]) < 15) x.starts++; if (on >= 1410) { x.full++; x.t.push(T[d]); } }
-      const sc = m.filter(x => x.use >= 5 && x.starts / x.use > 0.5).length, sat = m.filter(x => x.full >= 5);
-      const temp = sat.length >= 6 ? Math.round(median(sat.flatMap(x => x.t)) / 5) * 5 : null;
-      return { eff: ["High", "Medium", "Low", "Very low"][(sc > 0) + (sat.length ? 2 : 0)], sc, range: sc === 0 ? null : sc <= 3 ? "Low" : sc <= 7 ? "Medium" : sc <= 10 ? "High" : "Very high", temp };
+      const m = Array.from({ length: 12 }, () => ({ use: 0, sc: 0, sat: 0 })), cool = id === "cool", scDays = [], satDays = [], t = [];
+      for (let d = 0; d < DAYS; d++) {
+        const x = m[MLData.date(d).getUTCMonth()], on = D.hv.on[id][d]; if (on < 60) continue; x.use++;
+        if (cool && on / Math.max(1, D.hv.starts[d]) < 15) { x.sc++; scDays.push(d); }
+        if (cool && D.hv.longest[d] >= 360) { x.sat++; satDays.push(d); for (let i = d * PER; i < (d + 1) * PER; i++) if (D.wh.cool[i] > D.premise.ac.kw * 230) t.push(D.temp[i]); }
+      }
+      const sc = m.filter(x => x.use >= 5 && x.sc / x.use > 0.5).length, sat = m.filter(x => x.sat >= 3).length;
+      return { eff: ["High", "Medium", "Low", "Very low"][(sc > 0) + (sat ? 2 : 0)], sc, sat, range: sc === 0 ? null : sc <= 3 ? "Low" : sc <= 7 ? "Medium" : sc <= 10 ? "High" : "Very high", temp: sat ? Math.round(quant(t, 0.25)) : null, days: sc ? scDays : sat ? satDays : [] };
     });
   }
   function whAttr(D) {
@@ -172,6 +176,13 @@ const MLStats = (() => {
     return { kwh: kwh(D.solar, 0, DAYS), exp: ex / 1000, self: self / 1000, expDays: hrs.size, peak: mx * KW };
   }
 
+  /* the rule-based categories inside "other" for the month of a day, as shares of it */
+  function inside(D, d) {
+    const m = MLData.date(d).getUTCMonth(), a = MLData.doy(m + 1, 1), b = m < 11 ? MLData.doy(m + 2, 1) : DAYS; let t = 0; for (let i = a * PER; i < b * PER; i++) t += D.wh.other[i];
+    const l = [["Cooking", "cook"], ["Laundry", "laundry"], ["Entertainment", "ent"]].map(([n, id]) => [n, Math.round(D.sub[id][m] * 1000 / t * 100)]);
+    return { month: MLData.date(d).toLocaleString("en-US", { month: "long", timeZone: "UTC" }), list: [...l, ["Not identified", Math.max(0, 100 - l.reduce((x, y) => x + y[1], 0))]] };
+  }
+
   /* example days: chosen by rule from days with complete data. The one flagged `main` opens first. */
   function examples(D) {
     return once(D.id + "ex", () => {
@@ -183,7 +194,7 @@ const MLStats = (() => {
       if (P.ev) {
         const A = evAttr(D), sh = A.changed ? A.changed.d : DAYS;
         if (A.first > 30) add("Customer begins charging EV at home", firstDay, d => d >= A.first && E("ev", d) > 3);
-        add("Evening EV charging", d => (top(d, "ev") && top(d, "ev").b % PER < 60 ? -40 : 0) + evScore(d, 17.4, 19.4, 3.5, x => Math.min(3, E("cool", x) * 0.2) + (E("wh", x) > 3 ? 1 : 0)), d => d < sh && d > Math.max(130, A.first + 34), true);
+        add("Evening EV charging", d => (top(d, "ev") && top(d, "ev").b % PER < 60 ? -40 : 0) + evScore(d, 17.4, 19.4, 3.5, x => (P.ac.small ? -3 * E("cool", x) : Math.min(3, E("cool", x) * 0.2)) + (E("wh", x) > 3 ? 1 : 0)), d => d < sh && d > Math.max(130, A.first + 34), true);
         if (A.changed) add("EV charging moves to overnight", firstDay, d => d >= sh && !!top(d, "ev") && top(d, "ev").a % PER >= 88);
       }
       if (D.solar) {
@@ -195,12 +206,12 @@ const MLStats = (() => {
         add("Air conditioner short cycling", d => { const e = top(d, "cool"); return shape(D, e).cycles - e.sd - E("other", d) * 0.3; }, d => { const e = home(d) && top(d, "cool"); return !!e && e.len >= 20 && e.len <= 56 && e.a % PER > 28; }, true);
         add("First air conditioning of the year", firstDay, d => E("cool", d) > 3);
       }
-      add("Highest HVAC usage", hvac);
+      add(P.ac.small ? "Air conditioner running nonstop" : "Highest HVAC usage", hvac, d => !P.ac.small || E("ev", d) < 0.1);
       if (P.pool && !P.ev) add("Pool pump running, no air conditioning", d => E("pool", d) - E("other", d) * 0.2, d => E("cool", d) < 0.05 && home(d));
       add("Customer away from home", d => -kwh(D.gross, d), d => D.occ[d].away && D.occ[d - 1].away);
       return out;
     });
   }
 
-  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, shape, dip, dips, median, avg, quant, evAttr, hvacAttr, effAttr, whAttr, poolAttr, solarAttr, examples, profile24, window24, dailyT, sessions };
+  return { KW, hhmm, dur, dLong, at, kwh, present, gaps, runs, events, similar, shape, dip, dips, median, avg, quant, evAttr, hvacAttr, effAttr, whAttr, poolAttr, solarAttr, inside, examples, profile24, window24, dailyT, sessions };
 })();
